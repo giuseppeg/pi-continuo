@@ -1,0 +1,37 @@
+import { sidebarPlugin } from "./plugin.ts";
+
+/** The texts people read. */
+export const messages = sidebarPlugin.messages({
+	en: {
+		main: "main",
+		threads: "Threads",
+		switchMain: "Switch main",
+		show: "Show the sidebar",
+		useThreads: "Sidebar: mains and threads",
+		useStock: "Sidebar: Pi Roam's own",
+		hide: "Sidebar: hide it",
+		newSession: "New session",
+		newIn: "New session in",
+		newProject: "New project",
+		search: "Find threads",
+		clearSearch: "Clear search",
+		none: "No thread matches.",
+		only: (status: string) => `Show only: ${status}`,
+		clear: "Clear filter",
+		needs: "needs you",
+		needsYou: (count: number) => `${count} ${count === 1 ? "needs" : "need"} you`,
+		collapse: "Collapse sidebar",
+		expand: "Expand sidebar",
+		failed: "failed",
+		working: "working",
+		done: "done",
+		idle: "idle",
+		older: "idle for more than a day",
+		read: "Mark as read",
+		readAll: (count: number) => `Mark ${count} read`,
+		fold: (name: string) => `Threads of ${name}`,
+		showAll: (count: number) => `Show all ${count}`,
+		showLess: "Show less",
+		stop: (name: string) => `Stop ${name} and its threads`,
+	},
+});

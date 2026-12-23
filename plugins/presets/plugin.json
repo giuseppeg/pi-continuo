@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "continuo.presets",
+	"version": "0.1.0",
+	"title": "continuo presets",
+	"description": "Named sets of models for mains and threads, each with fallbacks to move to when a model reaches its limit or a provider is down.",
+	"icon": "build",
+	"requires": ["continuo.core"]
+}

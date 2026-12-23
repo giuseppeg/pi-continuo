@@ -1,0 +1,24 @@
+/* A sent message's pictures, at the top of its bubble. */
+.pictures {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.375rem;
+}
+
+:global([data-transcript-user] [data-continuo-sent="drawn"]) {
+	display: none;
+}
+
+/*
+ * The spaces that stood between the chips would indent the words. So the words start with an empty line for them to
+ * end, which the margin takes back.
+ */
+:global(p:has(> [data-continuo-sent="drawn"])) {
+	margin-block-start: -1lh;
+}
+
+:global(p:has(> [data-continuo-sent="drawn"]))::before {
+	display: inline-block;
+	inline-size: 100%;
+	content: "";
+}

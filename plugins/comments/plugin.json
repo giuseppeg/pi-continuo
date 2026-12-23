@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "continuo.comments",
+	"version": "0.1.0",
+	"title": "continuo comments",
+	"description": "Select words in an answer and comment on them: the comment waits in the message field, under its quote.",
+	"requires": ["continuo.core"]
+}

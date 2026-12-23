@@ -1,0 +1,110 @@
+/* biome-ignore-all lint/correctness/noUnknownProperty: corner-shape is new (Chrome 139); Biome does not know it yet. */
+
+/*
+ * Questions look as in continuo: each option a row with a frame, the picked one in the chat's color, which the plugin
+ * `continuo.ui` sets for the open chat (main has none, so it takes the text's).
+ */
+.options,
+.send {
+	--accent: var(--continuo-chat-color, var(--semantic-color-text-primary));
+}
+
+.options {
+	display: flex;
+	flex-direction: column;
+	gap: 0.375rem;
+	min-inline-size: 0;
+	margin: 0;
+	margin-block: var(--semantic-dimension-space-gap-small);
+	border: 0;
+	padding: 0;
+}
+
+.option {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	border: 1px solid var(--semantic-color-border-secondary);
+	border-radius: 0.75rem;
+	corner-shape: squircle;
+	padding: 0.5rem 0.75rem;
+	cursor: pointer;
+}
+
+.option[data-recommended] {
+	border-color: color-mix(in oklab, var(--semantic-color-text-primary) 30%, transparent);
+}
+
+.option:hover,
+.option:has(:checked) {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.option:has(:checked) {
+	border-color: var(--accent);
+}
+
+.option:has(:focus-visible) {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.option input {
+	flex: none;
+	margin: 0;
+	outline: none;
+	accent-color: var(--accent);
+	cursor: inherit;
+}
+
+.options:disabled .option {
+	background: none;
+	cursor: default;
+}
+
+.options:disabled .option:not(:has(:checked)) {
+	opacity: var(--semantic-number-opacity-disabled);
+}
+
+.label {
+	flex: 1;
+	min-inline-size: 0;
+}
+
+.hint {
+	flex: none;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+/* The question over its options: the reply's own paragraph, or the card's. */
+.question,
+:global(p:has(+ [data-continuo-place])) {
+	font-weight: 600;
+}
+
+.card {
+	--semantic-typography-prose-primary-font-family: var(--semantic-typography-ui-primary-font-family);
+
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.send {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	margin-block: var(--semantic-dimension-space-gap-medium);
+}
+
+.send > button {
+	background: var(--accent);
+	color: var(--semantic-color-background-canvas);
+}
+
+/* Pi Roam's card of the request, under the reply: the form stands in the reply then. */
+:global([data-reveal-border]:has([data-continuo-questions="reply"])) {
+	display: none;
+}

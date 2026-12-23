@@ -1,0 +1,14 @@
+node_modules/
+.DS_Store
+
+# Data folders the tests make
+.root-*/
+
+# Local settings and secrets
+.env
+.env.*
+
+# Logs, packed plugins and build info
+*.log
+*.tgz
+*.tsbuildinfo

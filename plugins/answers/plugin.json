@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "continuo.answers",
+	"version": "0.1.0",
+	"title": "continuo answers",
+	"description": "An answer format per chat, auto, standard or digest, and answers with a TL;DR drawn as a digest: the TL;DR big, the details folded.",
+	"requires": ["continuo.core"]
+}

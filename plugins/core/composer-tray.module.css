@@ -1,0 +1,124 @@
+/* biome-ignore-all lint/correctness/noUnknownProperty: corner-shape is new (Chrome 139); Biome does not know it yet. */
+
+/* What goes with a message, above its words and inside the field's frame: chips, then pictures. */
+.tray {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding-inline: var(--semantic-dimension-space-padding-x-small);
+	padding-block-start: var(--semantic-dimension-space-padding-x-small);
+}
+
+/* Hidden among the words, as the tray draws them: our own chips, and each attachment, which one of ours follows. */
+:global([data-composer-field] [data-chip-id^="continuo:"]),
+:global([data-composer-field] [data-chip-id]:has(+ [data-chip-id^="continuo:gap:"])) {
+	display: none;
+}
+
+.tray:empty {
+	display: none;
+}
+
+.row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.375rem;
+}
+
+.chip {
+	max-inline-size: min(20rem, 100%);
+}
+
+.picture {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 0.125rem;
+	inline-size: 5rem;
+}
+
+.square {
+	display: grid;
+	place-items: center;
+	box-sizing: border-box;
+	inline-size: 5rem;
+	block-size: 5rem;
+	overflow: hidden;
+	border: 2px solid var(--picture-color, var(--semantic-color-border-secondary));
+	border-radius: 0.75rem;
+	corner-shape: squircle;
+	background: var(--semantic-color-background-canvas);
+	padding: 0;
+	color: var(--semantic-color-text-secondary);
+}
+
+button.square {
+	cursor: pointer;
+}
+
+button.square:hover {
+	opacity: 0.9;
+}
+
+.square:focus-visible,
+.remove:focus-visible {
+	outline: 2px solid var(--continuo-chat-color, var(--semantic-color-text-primary));
+	outline-offset: 1px;
+}
+
+/* From its top left and a bit larger, as in continuo: a screenshot's corner says more than its middle. */
+.square img {
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: cover;
+	object-position: left top;
+	scale: 1.5;
+	transform-origin: left top;
+}
+
+.name {
+	overflow: hidden;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	text-align: center;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.remove {
+	position: absolute;
+	inset-block-start: -0.375rem;
+	inset-inline-end: -0.375rem;
+	display: grid;
+	place-items: center;
+	inline-size: 1.25rem;
+	block-size: 1.25rem;
+	border: 1px solid var(--semantic-color-border-secondary);
+	border-radius: 50%;
+	background: var(--semantic-color-background-canvas);
+	padding: 0;
+	color: var(--semantic-color-text-primary);
+	cursor: pointer;
+}
+
+.remove svg {
+	inline-size: 0.75rem;
+	block-size: 0.75rem;
+}
+
+/* A finger needs more than the small circle. */
+.remove::after {
+	position: absolute;
+	inset: -0.5rem;
+	content: "";
+}
+
+/* Still on its way; once one failed Pi Roam says so above the field, and whatever is left here is what failed. */
+.tray [data-pending] {
+	opacity: 0.5;
+}
+
+:global([data-composer-field]:has([data-upload="failed"])) .tray [data-pending] {
+	color: var(--semantic-color-text-on-secondary-fill-negative);
+	opacity: 1;
+}

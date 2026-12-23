@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "continuo.core",
+	"version": "0.1.0",
+	"title": "continuo",
+	"description": "One main chat that never ends, a main per project, and threads that do the long work and report back.",
+	"icon": "forum"
+}

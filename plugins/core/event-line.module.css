@@ -1,0 +1,51 @@
+/* An event in its chat is no message: a muted line without a bubble, its sender or its time. */
+:global([data-transcript-user] > :has(> * > [data-continuo-event])) {
+	background: none;
+	padding: 0;
+	inline-size: 100%;
+	max-inline-size: 100%;
+}
+
+:global([data-transcript-user] > :has(> * > [data-continuo-event]) > [data-transcript-sender]),
+:global([data-transcript-user] > :has(> * > [data-continuo-event]) > :has(> time)) {
+	display: none;
+}
+
+.line {
+	min-inline-size: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.line summary {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	inline-size: fit-content;
+	max-inline-size: 100%;
+	white-space: nowrap;
+	list-style: none;
+	cursor: pointer;
+}
+
+.line summary::-webkit-details-marker {
+	display: none;
+}
+
+.line summary:hover {
+	color: var(--semantic-color-text-primary);
+}
+
+.line summary > svg {
+	flex-shrink: 0;
+	inline-size: 1rem;
+	block-size: 1rem;
+}
+
+.chevron {
+	transition: rotate 0.15s;
+}
+
+.line[open] .chevron {
+	rotate: 90deg;
+}

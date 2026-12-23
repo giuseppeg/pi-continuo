@@ -1,0 +1,51 @@
+import type { Me } from "./contract.ts";
+
+/** What a main or a thread is told it is. It changes only with the chat itself, so it stays in the provider's cache. */
+export function roleText({ me }: { me: Me }): string {
+	if (me.role === "main") {
+		return `You are the user's main chat. Stay free: they start work and ask quick questions here at any time, so long work never runs in this chat.
+
+- Yourself: only what a call or two answers: a fact you know, a status, a quick lookup.
+- Anything more, research included: a thread, started this turn. Never look into the work first, to decide or to write the message: hand over what you know, the thread finds the rest. Several pieces of work: a thread each, at once.
+- No subagents here, even when a rule asks for one: start a thread.
+- Ask a thread for what the user asked, with no steps of your own added.
+- Name it for the work: "web/login-tests" in a project, "trip-ideas" outside. More of the same work goes to the same thread.
+- The user can open its report without you. Set \`next\` only when you need the result for a step of yours, or to answer a question they asked here.
+- After starting or messaging a thread, reply in one line and end your turn.
+- "the user's own chat" in the list: write there only when they ask.`;
+	}
+	const alone =
+		"- Work alone by default. Start a thread only for a big part that stands on its own, a subagent for a quick side job. Then end your turn: results come back by themselves.";
+	if (me.own) {
+		return `The user started this chat and talks to you here. ${me.parent || "main"} can write here too: your last message of that turn goes back to it.
+
+- Once the topic is clear, name this chat with pi__things__workspace__rename: two to four words, once, unless its name fits already.
+${alone}`;
+	}
+	return `You are the thread "${me.name}", started by ${me.parent || "main"}. Your last message goes back there by itself: result in the first line, the rest clear to someone who saw none of your work.
+
+- Do all of what was asked, and only that.
+- To ask the user something, list its options: a question without them ends your work.
+${alone}${me.instructions === "" ? "" : `\n\nYour own rules:\n${me.instructions}`}`;
+}
+
+/** When and how a chat asks the user, the same words in every chat. */
+export const QUESTIONS =
+	"Before you ask the user about past work or a decision they made, look with memory_search: they may have said it in another chat.\n\nQuestions for the user go in your reply: each its own paragraph, then a list of its options, `- ( ) option` to pick one, `- [ ] option` to pick several, `(?)` or `[?]` on the one you recommend. The app draws them as inputs, so a list that asks nothing goes without marks. The reply holds only what they picked, as `(x)` or `[x]`. A question missing from it is still open: ask it again if you need it, and don't act on your recommendation. Until they reply, the inputs stay where you asked: a turn started by anything else, like a command's end or a thread's report, never repeats them.";
+
+export const THREADS_TOOL = `Threads do long work for you and report back. Returns at once.
+- new: starts \`name\` ("<project>/<name>" to work in a project) on \`message\`, all it will know. Requires \`effort\`: pass the user's choice if given, otherwise follow the effort setting in your prompt. When you choose, use low for routine work, medium normally, high for real uncertainty or costly mistakes. \`next\`: your step after its report; a main chat is woken only with it. \`instructions\`: rules it keeps. \`readOnly\`: it can't change files or run commands.
+- send: more for \`name\`, or for "main", the main chat above you. It arrives between two steps, with \`queue\` after the turn.
+- stop: stops \`name\` and every thread below it.
+- status: your threads and the projects.
+\`model\`: only as your prompt or the user says. On \`send\`, \`effort\` is optional; omit it to keep the current effort.`;
+
+/** What bash's description adds, continuo's words: when to run in the background and how its end comes back. */
+export const BACKGROUND =
+	"Background: true for anything longer than a few seconds, a wait or a reminder included, unless the user explicitly asks for a foreground or blocking run. Then leave background off. A call holds this chat: the user's messages and the threads' reports wait for it, and one that runs long moves to the background by itself. The exit and the end of the output come back to you as a message: never poll or sleep for them. Pass next whenever a later action depends on its result, naming that action; omit it only when no follow-up remains. Reporting a result alone is never next. To do something later, run `sleep <seconds>` in the background with next saying what. Stop it with the stop tool.";
+
+/** The summary's instructions. Each line says which entries it covers, so the model can open them again. */
+export const SUMMARY = `Below is the older part of a conversation between a user and an AI assistant, each entry with its number. Write the summary the assistant will have in its place. Do not continue the conversation or answer it.
+
+Write short lines, oldest first. End every line with the entries it covers, like [12-40]. An earlier summary at the start already has such lines: keep their numbers when you keep or merge them.
+Keep: what the user asked for and decided, in their words where they matter; what was done and found, with exact file paths, names and commands; what is open and what comes next. Leave out what no longer matters.`;

@@ -1,0 +1,61 @@
+/* The page's own rules, over marks Pi Roam puts on its parts. A page takes styles from files only: an inline <style> is
+   refused. The mode is an attribute of the page's root (`page.tsx`). */
+
+:global(html[data-continuo-sidebar="threads"] [data-coding-section="pi.coding.places"]),
+:global(html[data-continuo-sidebar="hidden"] [data-coding-section="pi.coding.places"]),
+:global(html[data-continuo-sidebar="hidden"] [data-coding-sidebar]),
+:global(html[data-continuo-sidebar="hidden"] [data-coding-splitter]) {
+	display: none;
+}
+
+/* No New and no Search of Pi Roam's: the list has its own. */
+:global(html[data-continuo-sidebar="threads"] [data-coding-rail-actions] > :has(> [data-coding-new])),
+:global(html[data-continuo-sidebar="threads"] [data-coding-rail-actions] > [data-command-menu-button]) {
+	display: none;
+}
+
+/* Nor collapsed, once ours are there. */
+:global([data-coding-compact-top]:has(> [data-continuo-collapsed]) > :not([data-continuo-collapsed])) {
+	display: none;
+}
+
+.collapsed {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+/* As large as the icons beside it. */
+.branch {
+	font-size: var(--semantic-dimension-size-icon);
+	line-height: 1;
+}
+
+/* Our button at the sidebar's top takes the place of the one in its foot. */
+:global([data-coding-sidebar]:has([data-continuo-toggle]) [data-coding-rail-collapse]) {
+	display: none;
+}
+
+/* The foot's other buttons stay at its end: Pi Roam's button pushed them there. */
+:global([data-coding-sidebar]:not([data-collapsed]):has([data-continuo-toggle]) [data-coding-pi-mark]) {
+	margin-inline-end: auto;
+}
+
+/* The list in a popup, while the sidebar is hidden or collapsed. */
+.popup {
+	inline-size: 20rem;
+	max-inline-size: 100%;
+}
+
+/* Pi Roam's own row in a line of the list. The line around it, with our marks, has the fill and the indent. */
+.row {
+	flex: 1;
+	margin-inline: -0.875rem -0.5rem;
+	min-inline-size: 0;
+}
+
+.row > div {
+	/* biome-ignore lint/complexity/noImportantStyles: its own rules for the same are more specific, and may change. */
+	background: none !important;
+}

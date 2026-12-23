@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "continuo.tour",
+	"version": "0.1.0",
+	"title": "continuo tour",
+	"description": "A one-minute practice round for newcomers: main, threads, model presets, what needs you, digests and comments.",
+	"icon": "auto_awesome",
+	"requires": ["continuo.core", "continuo.sidebar", "continuo.presets", "continuo.answers", "continuo.comments"]
+}

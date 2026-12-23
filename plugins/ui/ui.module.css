@@ -1,0 +1,452 @@
+/* biome-ignore-all lint/correctness/noUnknownProperty: corner-shape is new (Chrome 139); Biome does not know it yet. */
+
+/* Rules over the marks Pi Roam puts on its own parts. */
+
+/* The chat's tab says its name (`web.tsx` sets it) where Pi Roam says "Chat", and the transcript's start nothing. */
+:global(html[data-continuo-chat] [data-pane-tab="transcript"] [data-pane-title]) {
+	font-size: 0;
+}
+
+:global(html[data-continuo-chat] [data-pane-tab="transcript"] [data-pane-title])::after {
+	content: var(--continuo-chat);
+	display: block;
+	font: var(--semantic-typography-ui-secondary);
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* The title bar names the chat with its project. A phone's bar has the project beside it already. */
+:global([data-title-bar]:not([data-standalone-phone-bar]) [data-coding-title="session"])::before {
+	content: var(--continuo-title-prefix, none);
+}
+
+/* A project's main is the project's name alone, so its session's own name goes. */
+:global(
+		html[data-continuo-project-main]
+		[data-title-bar]:not([data-standalone-phone-bar])
+		[data-coding-title="session"]
+	) {
+	font-size: 0;
+}
+
+:global(html[data-continuo-project-main] [data-title-bar] [data-coding-title="session"])::before {
+	font-size: var(--semantic-typography-heading-app-6-font-size);
+}
+
+/* Before that name, a ⎇ in the chat's color for Pi Roam's idle bubble. Its marks for a status stay. */
+:global(html[data-continuo-chat] [data-coding-title-mark="idle"])::before {
+	color: var(--continuo-chat-color);
+	content: "⎇" / "";
+	font-size: var(--semantic-dimension-size-icon);
+	line-height: 1;
+}
+
+:global(html[data-continuo-chat] [data-coding-title-mark="idle"] > svg) {
+	display: none;
+}
+
+/* The message field's frame, in the chat's color too. */
+:global(html[data-continuo-chat] [data-composer-field]) {
+	border-color: var(--continuo-chat-color, var(--semantic-color-border-edge));
+}
+
+/* Send's arrow too. */
+:global(html[data-continuo-chat] [data-composer-send]) {
+	color: var(--continuo-chat-color, var(--semantic-color-icon-information));
+}
+
+/* Thicker while in use. Elanor takes the border off the padding, here and in the scroller, so the text stays put. */
+:global([data-composer-field]:focus-within),
+:global([data-composer-field]:focus-within [class*="composer-module_scroll"]) {
+	--composer-border: 2px;
+}
+
+/*
+ * Stop, Pi Roam's and ours beside Send, is red with a turning ring that says the chat works: a spinning gradient
+ * behind, filled in but for its edge. A margin makes it smaller than Send, never a border:
+ * inside one, WebKit clips the turning gradient to a square.
+ */
+:global(html :is([data-composer-stop], [data-continuo-composer-stop])) {
+	--stop: light-dark(#e0234a, #ff3d64);
+	--stop-fill: 12%;
+	--stop-radius: var(--semantic-dimension-radius-small);
+
+	overflow: hidden;
+	margin: 2px;
+	border-radius: var(--stop-radius);
+	block-size: 1.75rem;
+	inline-size: 1.75rem;
+	color: var(--stop);
+
+	&::before {
+		inset: -50%;
+		z-index: -2;
+		border-radius: 0;
+		box-shadow: none;
+		background: conic-gradient(color-mix(in oklch, var(--stop) 25%, transparent) 0 55%, var(--stop));
+		block-size: auto;
+		inline-size: auto;
+		animation: stop-ring 1.5s linear infinite;
+	}
+
+	&::after {
+		position: absolute;
+		inset: 1.5px;
+		z-index: -1;
+		border-radius: calc(var(--stop-radius) - 1.5px);
+		background: color-mix(in oklch, var(--stop) var(--stop-fill), var(--semantic-color-background-surface));
+		content: "";
+	}
+
+	/* Fills Pi Roam's outlined square. */
+	& > svg {
+		background: linear-gradient(currentColor, currentColor) center / 40% 40% no-repeat;
+	}
+
+	@media (hover: hover) {
+		&:hover {
+			--stop-fill: 22%;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		&::before {
+			animation: none;
+		}
+	}
+}
+
+/* Beside Send, whose arrow has empty room around it, ours moves closer so both its sides look alike. */
+:global(html [data-composer-field] [data-continuo-composer-stop]) {
+	margin-inline: 5px -1px;
+}
+
+/* Send's box, seen on hover, is as large as Stop's. A touch screen keeps the full size to press. */
+@media not (pointer: coarse) {
+	:global(html [data-composer-field] [data-composer-send]) {
+		margin: 2px;
+
+		&,
+		&::before {
+			block-size: 1.75rem;
+			inline-size: 1.75rem;
+		}
+	}
+}
+
+@keyframes stop-ring {
+	to {
+		rotate: 1turn;
+	}
+}
+
+:global(html[data-continuo-chat] [data-transcript-edge="start"]) {
+	visibility: hidden;
+}
+
+/* Messages between sessions use the whole text column, not the narrower chat bubble. */
+:global([data-transcript-user="agent"][data-align="start"]) {
+	grid-template-columns: minmax(0, 1fr) auto 0;
+}
+
+:global([data-transcript-user="agent"] > :has(> [data-transcript-sender="agent"])) {
+	max-inline-size: none;
+}
+
+/* Keep the sender label and its icon's accessible name; draw a message bubble over the robot. */
+:global([data-transcript-sender="agent"] > svg:first-child) {
+	background: currentColor;
+	/* Google's Material Symbols Chat Bubble, Apache-2.0, as used by Elanor. */
+	mask: url("./chat-bubble.svg") center / contain no-repeat;
+}
+
+:global([data-transcript-sender="agent"] > svg:first-child > path) {
+	visibility: hidden;
+}
+
+/* A slimmer sidebar: its foot is as low as the tabs' band, and collapsed it is little wider than its icons. */
+:global(html [data-coding-sidebar]) {
+	padding-block-end: 0.5rem;
+}
+
+:global(html [data-coding-sidebar] [data-coding-rail-foot]) {
+	padding-block-start: 0.5rem;
+}
+
+:global(html [data-coding-sidebar][data-collapsed] [data-coding-rail-foot]) {
+	padding-inline: 0.625rem;
+}
+
+/* The composer's footer is level with that foot's icons. A phone has no sidebar and keeps Pi Roam's room. */
+:global(html:has([data-coding-sidebar]) [data-main-foot]) {
+	--dock-room: 0.5rem;
+}
+
+/*
+ * The working spinner is a strip of 20 pictures. Pi Roam moves it as a background, which WebKit repaints on the main
+ * thread at every step. Here `::before` holds the strip and moves instead, which costs the page nothing. WebKit also
+ * keeps `steps()` on the main thread, so each picture is a pair of keyframes: hold, then jump. Percentages go by the
+ * strip's size, which WebKit rounds when the page is zoomed.
+ */
+@media (prefers-reduced-motion: no-preference) {
+	:global(html [data-working][aria-hidden]) {
+		position: relative;
+		overflow: clip;
+		animation: none;
+		background-size: 0 0;
+
+		&::before {
+			position: absolute;
+			inset: 0 auto 0 0;
+			inline-size: 2000%;
+			animation: working 800ms linear infinite;
+			background: inherit;
+			background-size: 100% 100%;
+			content: "";
+		}
+	}
+}
+
+@keyframes working {
+	0%,
+	4.99% {
+		translate: 0;
+	}
+
+	5%,
+	9.99% {
+		translate: -5%;
+	}
+
+	10%,
+	14.99% {
+		translate: -10%;
+	}
+
+	15%,
+	19.99% {
+		translate: -15%;
+	}
+
+	20%,
+	24.99% {
+		translate: -20%;
+	}
+
+	25%,
+	29.99% {
+		translate: -25%;
+	}
+
+	30%,
+	34.99% {
+		translate: -30%;
+	}
+
+	35%,
+	39.99% {
+		translate: -35%;
+	}
+
+	40%,
+	44.99% {
+		translate: -40%;
+	}
+
+	45%,
+	49.99% {
+		translate: -45%;
+	}
+
+	50%,
+	54.99% {
+		translate: -50%;
+	}
+
+	55%,
+	59.99% {
+		translate: -55%;
+	}
+
+	60%,
+	64.99% {
+		translate: -60%;
+	}
+
+	65%,
+	69.99% {
+		translate: -65%;
+	}
+
+	70%,
+	74.99% {
+		translate: -70%;
+	}
+
+	75%,
+	79.99% {
+		translate: -75%;
+	}
+
+	80%,
+	84.99% {
+		translate: -80%;
+	}
+
+	85%,
+	89.99% {
+		translate: -85%;
+	}
+
+	90%,
+	94.99% {
+		translate: -90%;
+	}
+
+	95%,
+	to {
+		translate: -95%;
+	}
+}
+
+/*
+ * Code fades out at an edge with more to scroll to, by six animations per block that WebKit works out again in every
+ * frame, for the whole chat. So only the block in use has them.
+ */
+@media (hover: hover) {
+	:global([data-code-snippet] [data-fade]:not(:hover, :focus-within)) {
+		animation: none;
+	}
+}
+
+/* A failed command's output reads as any other's: its exit code beside it is what is red. */
+:global([data-tools-code-error] [data-tools-code-state]:has([data-tools-code-prompt])) {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	color: var(--semantic-color-text-primary);
+}
+
+/*
+ * Rounded boxes have squircle corners. A squircle looks squarer than a circle's arc of the same radius, so the radii
+ * grow with it. A browser without `corner-shape` keeps Pi Roam's own corners.
+ */
+@supports (corner-shape: squircle) {
+	:global(html:root) {
+		--semantic-dimension-radius-small: 0.625rem;
+		--semantic-dimension-radius-medium: 0.875rem;
+		--semantic-dimension-radius-large: 1.5rem;
+	}
+
+	/* Every part of Elanor's, but the ones that are circles or pills, then the boxes Pi Roam draws itself. */
+	:global(
+			:is(
+				[class*="-module_"]:not(
+						[class*="radio-module_"],
+						[class*="switch-module_"],
+						[class*="scroll-area-module_thumb"],
+						[class*="chip-module_"][data-variant="soft"],
+						[class*="chip-module_"][data-variant="soft"] *
+					),
+				[class*="_rail_line"],
+				[class*="_figures_figure"],
+				[class*="_attach_drop_outline"]
+			)
+		) {
+		&,
+		&::before,
+		&::after {
+			corner-shape: squircle;
+		}
+	}
+
+	/* The two large boxes of a chat: the message field and a message's bubble. */
+	:global([data-composer-field]),
+	:global([data-transcript-user] [class*="message-module_bubble"]) {
+		border-radius: 1.5rem;
+	}
+
+	/* Stop sits in the message field's corner, so its own corner follows it: the field's radius less the gap between. */
+	:global(html:root :is([data-composer-stop], [data-continuo-composer-stop])) {
+		--stop-radius: 0.875rem;
+	}
+
+	@media not (pointer: coarse) {
+		:global(html:root [data-composer-field] [data-composer-send]) {
+			border-radius: 0.875rem;
+		}
+	}
+
+	/* Small enough for the grown radius to make it look like a radio button. */
+	:global([class*="checkbox-module_root"]) {
+		--semantic-dimension-radius-small: 0.375rem;
+	}
+}
+
+/*
+ * Tabs as a browser's: the one in use is a filled box that floats in the band, the others are bare, with a short line
+ * between two of them. Forced colors keep Pi Roam's tabs, whose lines show the one in use without a fill.
+ */
+@media (forced-colors: none) {
+	/* The first box as far from the band's start as from its foot. */
+	:global([data-pane-tabs] [role="tablist"]) {
+		padding-inline-start: 0.1875rem;
+	}
+
+	/* The list is named too, to win over the fill Pi Roam gives the tab in use, which hides the band's line. */
+	:global([data-pane-tabs] [role="tablist"] [data-pane-tab]) {
+		/* Where a tab's title starts and ends. */
+		--pane-inset: 0.875rem;
+
+		isolation: isolate;
+		border-radius: var(--semantic-dimension-radius-small);
+		background: none;
+		corner-shape: squircle;
+	}
+
+	:global([data-pane-tabs] [data-pane-tab])::before {
+		inset: 0.3125rem 0.125rem;
+		z-index: -1;
+		border: 0;
+		border-radius: var(--semantic-dimension-radius-small);
+		corner-shape: squircle;
+		transition: background-color var(--semantic-transition-feedback);
+	}
+
+	@media (hover: hover) {
+		:global([data-pane-tabs] [data-pane-tab]:hover)::before {
+			background: var(--semantic-color-background-fill-ghost-neutral-hover);
+		}
+	}
+
+	:global([data-pane-tabs] [data-pane-tab][data-active])::before {
+		background: var(--semantic-color-background-fill-secondary);
+	}
+
+	/* Of several groups, the one the keys go to has the stronger fill. */
+	:global([data-pane-tabs][data-focused] [data-pane-tab][data-active])::before {
+		background: var(--semantic-color-background-fill-secondary-active);
+	}
+
+	/* The chat's own tab has the chat's color while it shows, in any group, with text that reads on it. */
+	:global([data-pane-tabs] [role="tablist"] [data-pane-tab="transcript"][data-active])::before {
+		background: var(--continuo-tab-fill, var(--semantic-color-background-fill-secondary-active));
+	}
+
+	:global(html [data-pane-tabs] [role="tablist"] [data-pane-tab="transcript"][data-active]) {
+		color: var(--continuo-tab-text, var(--semantic-color-text-primary));
+	}
+
+	:global(html [data-pane-tabs] [data-pane-tab="transcript"][data-active] [role="tab"] > [aria-hidden]) {
+		color: inherit;
+	}
+
+	:global(
+			[data-pane-tabs]
+			[data-pane-tab]:not([data-active], :hover):has(+ [data-pane-tab]:not([data-active], :hover))
+		)::after {
+		position: absolute;
+		inset-block: 30%;
+		inset-inline-end: 0;
+		border-inline-end: 1px solid var(--semantic-color-border-secondary);
+		content: "";
+	}
+}

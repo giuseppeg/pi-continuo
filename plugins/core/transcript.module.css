@@ -1,0 +1,14 @@
+/* Give Markdown quotes and quoted message excerpts the same side rule and spacing. */
+:global([data-transcript-markdown] blockquote),
+:global([data-transcript-quoted]) {
+	margin-block: var(--semantic-dimension-space-gap-medium);
+	border-inline-start: 2px solid var(--semantic-color-border-secondary);
+	border-radius: 0;
+	padding-inline-start: var(--semantic-dimension-space-padding-medium);
+	background: none;
+}
+
+/* Elanor adds a decorative opening quote to Markdown blockquotes. */
+:global([data-transcript-markdown] blockquote)::before {
+	content: none;
+}

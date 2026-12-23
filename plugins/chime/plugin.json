@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "continuo.chime",
+	"version": "0.1.0",
+	"title": "continuo chime",
+	"description": "Three short sounds: a chat needs you, a run failed, an answer is ready.",
+	"requires": ["continuo.core"]
+}

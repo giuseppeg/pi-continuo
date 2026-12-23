@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "continuo.sidebar",
+	"version": "0.1.0",
+	"title": "continuo sidebar",
+	"description": "A list of your mains and threads in the sidebar, Pi Roam's own sidebar, or none at all.",
+	"icon": "dock_to_right",
+	"requires": ["continuo.core"]
+}

@@ -1,0 +1,819 @@
+/* biome-ignore-all lint/correctness/noUnknownProperty: corner-shape is new (Chrome 139); Biome does not know it yet. */
+
+/* The app is drawn at its own size, so it needs more room than a sheet has. Without this rule it is only narrower. */
+:global([data-sheet-frame="modal"]:has([data-continuo-tour])) {
+	inline-size: min(60rem, 100%);
+}
+
+/* The example project's color: a pair of those `continuo.ui` gives. Main has none, so it takes the text's. */
+.tour {
+	--accent: var(--semantic-color-text-primary);
+	--line: 1px solid var(--semantic-color-border-secondary);
+	--hover: var(--semantic-color-background-fill-ghost-neutral-hover);
+	--active: var(--semantic-color-background-fill-ghost-neutral-active);
+	--project: light-dark(#006024, #76e995);
+
+	container-type: inline-size;
+	display: flex;
+	flex-direction: column;
+	gap: 1.25rem;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+}
+
+.window[data-project] {
+	--accent: var(--project);
+}
+
+.tour :is(p, ul, ol) {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.tour svg {
+	flex: none;
+	inline-size: 1rem;
+	block-size: 1rem;
+}
+
+.tour small {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.words,
+.quiet {
+	color: var(--semantic-color-text-secondary);
+}
+
+/* Room for two lines, so the window below stays where it is from step to step. */
+.words {
+	max-inline-size: 46rem;
+	min-block-size: 3rem;
+	text-wrap: pretty;
+}
+
+.window {
+	display: grid;
+	grid-template-columns: 15rem minmax(0, 1fr);
+	border: var(--line);
+	border-radius: 1rem;
+	background: var(--semantic-color-background-canvas);
+	/* A sheet takes 85% of the screen's height, and the rest of the tour 15rem of that. */
+	block-size: clamp(22rem, 85dvh - 15rem, 28rem);
+	overflow: hidden;
+	corner-shape: squircle;
+}
+
+/* The sidebar. */
+.sidebar {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	border-inline-end: var(--line);
+	padding: 0.625rem 0.5rem;
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.tools {
+	display: flex;
+	flex-direction: column;
+	gap: 0.375rem;
+}
+
+.tools > div {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	padding-inline: 0.5rem;
+}
+
+.tools > div > svg:last-child:not(:first-child) {
+	margin-inline-start: auto;
+}
+
+.tools > .search {
+	gap: 0.5rem;
+	margin-block-start: 0.25rem;
+	border: var(--line);
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--hover);
+	padding-block: 0.3125rem;
+	color: var(--semantic-color-text-secondary);
+	corner-shape: squircle;
+}
+
+.tools > .counts {
+	gap: 0.25rem;
+	padding-inline: 0.125rem;
+}
+
+.counts > span {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.125rem;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: color-mix(in oklab, var(--hover) 50%, transparent);
+	padding: 0.125rem 0.375rem;
+	color: var(--semantic-color-text-secondary);
+	corner-shape: squircle;
+}
+
+.counts > [data-status="needs"] {
+	gap: 0.25rem;
+}
+
+.counts > [data-status="working"] {
+	margin-inline-start: auto;
+}
+
+.sidebar strong {
+	color: var(--semantic-color-text-primary);
+	font-weight: 600;
+}
+
+.sidebar li {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+	border-radius: var(--semantic-dimension-radius-small);
+	padding: 0.3125rem 0.5rem;
+	corner-shape: squircle;
+}
+
+.sidebar li > svg {
+	color: var(--semantic-color-icon-secondary);
+}
+
+.sidebar li > span:not(.mark) {
+	flex: 1;
+}
+
+/* The thread to open: its button takes the whole row. */
+.sidebar li:has(> .open) {
+	position: relative;
+}
+
+.open {
+	flex: 1;
+	border: 0;
+	outline: none;
+	background: none;
+	padding: 0;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+
+	&::after {
+		position: absolute;
+		inset: 0;
+		border-radius: var(--semantic-dimension-radius-small);
+		box-shadow: inset 0 0 0 1.5px var(--accent);
+		content: "";
+		corner-shape: squircle;
+	}
+
+	&:hover::after {
+		background: var(--hover);
+	}
+
+	&:focus-visible::after {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
+	}
+}
+
+.sidebar li[data-current] {
+	background: var(--active);
+}
+
+.sidebar li[data-kind="project"] {
+	& > svg {
+		rotate: 90deg;
+	}
+
+	& > span:not(.mark) {
+		color: var(--project);
+		font-weight: 600;
+	}
+}
+
+.sidebar li[data-kind="thread"] {
+	padding-inline-start: 2rem;
+}
+
+.sidebar .legend {
+	margin-block-start: auto;
+	border-block-start: var(--line);
+	padding-block-start: 0.5rem;
+	color: var(--semantic-color-text-secondary);
+}
+
+.sidebar .legend li {
+	padding-block: 0.125rem;
+}
+
+/* The marks, as continuo sidebar draws them. */
+.mark {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	inline-size: 1rem;
+	block-size: 1rem;
+}
+
+.dot {
+	border: 1.5px solid var(--semantic-color-icon-secondary);
+	border-radius: 50%;
+	inline-size: 0.5rem;
+	block-size: 0.5rem;
+}
+
+.dot[data-status="idle"] {
+	opacity: 0.6;
+}
+
+.dot[data-status="done"] {
+	border-color: transparent;
+	background: light-dark(oklch(0.62 0.19 148), oklch(0.8 0.2 148)) border-box;
+}
+
+.dot[data-status="failed"] {
+	border-color: transparent;
+	background: light-dark(oklch(0.58 0.23 27), oklch(0.68 0.21 27)) border-box;
+}
+
+/* The chat: its tab, what was said, and the message field. */
+.chat {
+	display: flex;
+	flex-direction: column;
+	min-inline-size: 0;
+}
+
+.tabs {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	border-block-end: var(--line);
+	padding: 0.3125rem;
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.tabs > span,
+.send > button {
+	background: var(--accent);
+	color: var(--semantic-color-background-canvas);
+}
+
+.tabs > span {
+	border-radius: var(--semantic-dimension-radius-small);
+	padding: 0.25rem 0.75rem;
+	corner-shape: squircle;
+}
+
+.transcript,
+.dock {
+	box-sizing: border-box;
+	margin-inline: auto;
+	inline-size: min(34rem, 100%);
+	padding-inline: 1.25rem;
+}
+
+.transcript {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	justify-content: center;
+	gap: 0.75rem;
+	min-block-size: 0;
+	padding-block: 1rem;
+	overflow: auto;
+}
+
+.tour .bubble {
+	align-self: flex-end;
+	margin-block-end: 0.5rem;
+	border-radius: 1.25rem;
+	background: var(--active);
+	padding: 0.5rem 1rem;
+	corner-shape: squircle;
+}
+
+.event {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+/* A chat named in the text has its color. */
+.transcript > p > strong {
+	color: var(--accent);
+	font-weight: 600;
+}
+
+/* A question and its options, as continuo draws them. */
+.question {
+	font-weight: 600;
+}
+
+.options {
+	display: flex;
+	flex-direction: column;
+	gap: 0.375rem;
+	margin: 0;
+	border: 0;
+	padding: 0;
+	min-inline-size: 0;
+}
+
+.option {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	border: var(--line);
+	border-radius: 0.75rem;
+	background: none;
+	padding: 0.5rem 0.75rem;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+	corner-shape: squircle;
+}
+
+.option > span {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 0.125rem;
+}
+
+.option input {
+	margin: 0;
+	outline: none;
+	accent-color: var(--accent);
+	cursor: inherit;
+}
+
+.option:hover,
+.option:has(:checked) {
+	border-color: var(--accent);
+	background: var(--hover);
+}
+
+.option:is(:focus-visible, :has(:focus-visible)),
+.tour summary:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+
+.option:disabled {
+	opacity: var(--semantic-number-opacity-disabled);
+	cursor: default;
+}
+
+.send {
+	display: flex;
+	align-items: center;
+	gap: 0.625rem;
+}
+
+/* A digest: the short answer large, the rest folded. */
+.tour .gist {
+	font-size: 1.5rem;
+	font-weight: 500;
+	line-height: 1.375;
+	text-wrap: balance;
+}
+
+.tour summary {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	list-style: none;
+	cursor: pointer;
+}
+
+.tour details[open] summary {
+	margin-block-end: 0.5rem;
+}
+
+.tour details[open] summary svg {
+	rotate: 90deg;
+}
+
+/* Selected words, and the offer and box continuo comments shows under them. */
+.marked {
+	background: color-mix(in oklab, var(--accent) 22%, transparent);
+	color: inherit;
+}
+
+.offer,
+.box {
+	align-self: flex-start;
+	border: var(--line);
+	border-radius: 0.75rem;
+	background: var(--semantic-color-background-canvas);
+	box-shadow:
+		0 1px 3px rgb(0 0 0 / 0.2),
+		0 6px 20px rgb(0 0 0 / 0.25);
+	corner-shape: squircle;
+}
+
+.offer {
+	outline: 1.5px solid var(--accent);
+	padding: 0.25rem 0.75rem;
+	color: inherit;
+	font: var(--semantic-typography-ui-secondary);
+	cursor: pointer;
+
+	&:hover {
+		background: var(--active);
+	}
+
+	&:focus-visible {
+		outline-width: 3px;
+	}
+}
+
+.box {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	box-sizing: border-box;
+	padding: 0.75rem;
+	inline-size: min(22rem, 100%);
+
+	& > p {
+		border-inline-start: 2px solid var(--semantic-color-border-secondary);
+		padding-inline-start: 0.75rem;
+		color: var(--semantic-color-text-secondary);
+		font: var(--semantic-typography-ui-secondary);
+	}
+
+	& > div:last-child {
+		display: flex;
+		justify-content: flex-end;
+		gap: 0.5rem;
+	}
+}
+
+/* The preset: each model with its state. */
+.preset {
+	border: var(--line);
+	border-radius: 1rem;
+	padding: 0.375rem;
+	corner-shape: squircle;
+}
+
+.preset > p {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.375rem 0.625rem 0.5rem;
+}
+
+.preset li {
+	display: grid;
+	grid-template-columns: 4rem minmax(0, 1fr) 8rem;
+	align-items: center;
+	gap: 1rem;
+	border-radius: 0.75rem;
+	padding: 0.5rem 0.625rem;
+	corner-shape: squircle;
+}
+
+.preset li > small {
+	text-align: end;
+}
+
+.preset li[data-state="limit"] > span:first-child {
+	color: var(--semantic-color-text-secondary);
+}
+
+.preset li[data-state="limit"] > small {
+	color: var(--semantic-color-text-negative);
+}
+
+.preset li[data-state="goesOn"] {
+	background: var(--hover);
+	font-weight: 600;
+}
+
+.preset li[data-state="goesOn"] > small {
+	color: var(--accent);
+	font-weight: 600;
+}
+
+.usage {
+	--used: 0%;
+
+	border-radius: 0.25rem;
+	background:
+		linear-gradient(var(--fill, var(--accent)) 0 0) no-repeat 0 / var(--used) 100%
+		var(--semantic-color-background-fill-secondary);
+	block-size: 0.25rem;
+}
+
+[data-state="limit"] > .usage {
+	--used: 100%;
+	--fill: var(--semantic-color-text-negative);
+}
+
+[data-state="goesOn"] > .usage {
+	--used: 18%;
+}
+
+/* The message field, with the model under it. */
+.dock {
+	padding-block-end: 0.625rem;
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	gap: 0.5rem;
+	border: 1px solid var(--accent);
+	border-radius: 1.25rem;
+	background: var(--hover);
+	padding: 0.625rem 0.75rem 0.5rem 0.875rem;
+	min-block-size: 4.75rem;
+	box-sizing: border-box;
+	corner-shape: squircle;
+}
+
+.buttons {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+}
+
+.buttons > :nth-child(2) {
+	margin-inline-start: auto;
+}
+
+.buttons > :is(span, button) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: 0;
+	border-radius: 0.75rem;
+	background: none;
+	padding: 0;
+	inline-size: 1.75rem;
+	block-size: 1.75rem;
+	color: inherit;
+	corner-shape: squircle;
+}
+
+.buttons > span:last-child {
+	color: var(--accent);
+}
+
+.buttons > button {
+	background: var(--accent);
+	color: var(--semantic-color-background-canvas);
+	cursor: pointer;
+}
+
+.buttons > button:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.buttons > span[data-hint] {
+	background: color-mix(in oklab, var(--accent) 16%, transparent);
+	color: var(--accent);
+}
+
+.chip {
+	border: var(--line);
+	border-radius: 1rem;
+	background: var(--semantic-color-background-canvas);
+	padding: 0.0625rem 0.5rem;
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.model {
+	padding: 0.5rem 0.875rem 0;
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.model > span {
+	color: var(--semantic-color-text-secondary);
+}
+
+/* Stays in view when a low screen scrolls the rest. The room around it is for the focus ring, which the sheet would cut. */
+.foot {
+	position: sticky;
+	inset-block-end: 0;
+	background: var(--semantic-color-background-canvas);
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	align-items: center;
+	padding-block: 0.25rem;
+}
+
+/* Without a color of their own: the only one is the project's. */
+.foot > button {
+	color: var(--semantic-color-text-primary);
+}
+
+.foot > button[data-hierarchy="secondary"]:not(:focus-visible) {
+	box-shadow: inset 0 0 0 1px var(--semantic-color-border-secondary);
+}
+
+.foot > button[data-hierarchy="primary"] {
+	background: var(--semantic-color-text-primary);
+	color: var(--semantic-color-background-canvas);
+}
+
+.foot > button[data-disabled] {
+	opacity: var(--semantic-number-opacity-disabled);
+}
+
+.foot > :first-child {
+	justify-self: start;
+}
+
+.foot > :last-child {
+	justify-self: end;
+}
+
+.dots {
+	display: flex;
+	gap: 0.375rem;
+}
+
+.dots > span {
+	border-radius: 0.25rem;
+	background: var(--semantic-color-border-secondary);
+	inline-size: 0.375rem;
+	block-size: 0.375rem;
+	transition: inline-size 0.25s ease-out;
+}
+
+.dots > [data-current] {
+	background: var(--semantic-color-text-primary);
+	inline-size: 1.25rem;
+}
+
+/* A phone has no sidebar beside its chat: the list stands above it, without its tools. */
+@container (inline-size < 38rem) {
+	.window {
+		grid-template-columns: minmax(0, 1fr);
+		block-size: auto;
+	}
+
+	.sidebar {
+		border-block-end: var(--line);
+		border-inline-end: 0;
+		padding-block: 0.5rem;
+	}
+
+	.tools,
+	.tabs {
+		display: none;
+	}
+
+	.sidebar .legend {
+		display: flex;
+		flex-wrap: wrap;
+	}
+
+	.sidebar .legend li {
+		padding-inline-end: 0.25rem;
+	}
+
+	.transcript,
+	.dock {
+		padding-inline: 0.75rem;
+	}
+
+	.preset li {
+		grid-template-columns: 4rem minmax(0, 1fr) auto;
+	}
+}
+
+/*
+ * What is new in a step comes in one after the other, so the eye sees what changed. `--at` is a thing's place in that
+ * order and `--beat` the time between two. Where main acts it is slow enough to follow, and a thread's row comes in
+ * with its line in the chat.
+ */
+@media (prefers-reduced-motion: no-preference) {
+	.window {
+		--beat: 0.1s;
+	}
+
+	.window[data-paced] {
+		--beat: 0.8s;
+	}
+
+	.transcript > *,
+	.sidebar li[data-kind="thread"],
+	.sidebar li > small,
+	.sidebar li > strong,
+	.counts > :not([data-status="idle"]),
+	.draft,
+	.model > span {
+		animation: arrive 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--at, 0) * var(--beat)) backwards;
+	}
+
+	.transcript > :nth-child(2),
+	.sidebar li:nth-child(3) {
+		--at: 1;
+	}
+
+	.transcript > :nth-child(3),
+	.sidebar li:nth-child(4),
+	.sidebar li > small,
+	.counts > * {
+		--at: 2;
+	}
+
+	.transcript > :nth-child(n + 4) {
+		--at: 3;
+	}
+
+	/* The next message to send waits until main has answered. */
+	[data-paced] :is(.draft, .buttons > button) {
+		--at: 4;
+	}
+
+	.sidebar li[data-told] {
+		animation: told 1.6s ease-out var(--beat);
+	}
+
+	[data-state="limit"] > .usage {
+		animation: fill 0.8s ease-out backwards;
+	}
+
+	.buttons > button[data-hint] {
+		animation:
+			arrive 0.35s calc(var(--at, 0) * var(--beat)) backwards,
+			hint 1.8s ease-out calc(var(--at, 0) * var(--beat)) infinite;
+	}
+
+	.open::after {
+		animation: ring 1.8s ease-out infinite;
+	}
+
+	@keyframes ring {
+		from {
+			box-shadow:
+				inset 0 0 0 1.5px var(--accent),
+				0 0 0 0 color-mix(in oklab, var(--accent) 45%, transparent);
+		}
+
+		60%,
+		to {
+			box-shadow:
+				inset 0 0 0 1.5px var(--accent),
+				0 0 0 0.5rem transparent;
+		}
+	}
+
+	@keyframes arrive {
+		from {
+			opacity: 0;
+			translate: 0 0.5rem;
+			/* Nothing to press before it shows. */
+			visibility: hidden;
+		}
+	}
+
+	@keyframes told {
+		20%,
+		60% {
+			background: color-mix(in oklab, var(--accent) 22%, transparent);
+		}
+	}
+
+	@keyframes fill {
+		from {
+			--fill: var(--accent);
+			background-size:
+				70% 100%,
+				auto;
+		}
+	}
+
+	@keyframes hint {
+		from {
+			box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 45%, transparent);
+		}
+
+		60%,
+		to {
+			box-shadow: 0 0 0 0.625rem transparent;
+		}
+	}
+}

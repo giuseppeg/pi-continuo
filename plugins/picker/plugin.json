@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "continuo.picker",
+	"version": "0.1.0",
+	"title": "continuo picker",
+	"description": "Pi's model picker under a main's or a thread's message field, with your presets in it, each naming the model it runs on.",
+	"icon": "build",
+	"requires": ["continuo.presets"]
+}

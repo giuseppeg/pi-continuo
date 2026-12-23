@@ -1,0 +1,8 @@
+/* Over the display Pi Roam gives its lists and Share. */
+.searching [hidden] {
+	display: none;
+}
+
+.none {
+	display: block;
+}

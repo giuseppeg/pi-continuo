@@ -1,0 +1,48 @@
+/* The offer is only its button, lifted off the words it stands on; the box has the popover's own frame and padding. */
+.offer {
+	padding: 0;
+	box-shadow:
+		0 1px 3px rgb(0 0 0 / 0.2),
+		0 6px 20px rgb(0 0 0 / 0.25);
+}
+
+/* Quiet beside the answer's own words: smaller, in the text's color. */
+.offer .comment {
+	padding: 0.25rem 0.75rem;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.box {
+	inline-size: 22rem;
+	padding: 0.75rem;
+}
+
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.quote {
+	display: -webkit-box;
+	overflow: hidden;
+	margin: 0;
+	border-inline-start: 2px solid var(--semantic-color-border-secondary);
+	padding-inline-start: var(--semantic-dimension-space-padding-medium);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+}
+
+.actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: var(--semantic-dimension-space-gap-small);
+	margin-block-start: 0.25rem;
+}
+
+.actions button {
+	padding-inline: 0.875rem;
+}

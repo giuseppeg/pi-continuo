@@ -1,0 +1,212 @@
+/* biome-ignore-all lint/correctness/noUnknownProperty: corner-shape is new (Chrome 139); Biome does not know it yet. */
+
+.root {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	min-block-size: 0;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.actions,
+.filters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem;
+	padding-inline: 0.25rem;
+}
+
+/* As far from both edges, so that working's mark is right over the lines' marks, which end 0.5rem from theirs. */
+.filters {
+	padding-inline: 0.125rem;
+}
+
+/* Working comes and goes the most: at the end on its own, it doesn't move the others. */
+.filters > [data-continuo-filter="working"] {
+	margin-inline-start: auto;
+}
+
+/* The buttons stay in reach while the sidebar scrolls. */
+:global([data-coding-sidebar]) .actions {
+	position: sticky;
+	inset-block-start: 0;
+	z-index: 1;
+	background: var(--semantic-color-background-canvas);
+}
+
+/* The first of those at the right end takes them all there. */
+.actions > :nth-child(1 of [data-end]) {
+	margin-inline-start: auto;
+}
+
+.search {
+	inline-size: 100%;
+}
+
+.root button {
+	color: inherit;
+	cursor: pointer;
+}
+
+.filter,
+.act,
+.chat {
+	border: 0;
+	background: none;
+	padding: 0;
+	font: inherit;
+	text-align: start;
+}
+
+/* A faint box each, so a number reads with its own mark. Half the fill of a hover, which still shows over it. */
+.filter {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.125rem;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: color-mix(in oklab, var(--semantic-color-background-fill-ghost-neutral-hover) 50%, transparent);
+	corner-shape: squircle;
+	padding: 0.125rem 0.375rem;
+}
+
+.filter,
+.quiet {
+	font-variant-numeric: tabular-nums;
+}
+
+.root .filter,
+.root .quiet,
+.quiet {
+	color: var(--semantic-color-text-secondary);
+}
+
+.filter:hover,
+.line:hover,
+.line:focus-within {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.filter[aria-pressed="true"],
+.line[data-current] {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+.root svg {
+	flex: none;
+	inline-size: 1rem;
+	block-size: 1rem;
+}
+
+.lines {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* The buttons of a line stand beside its link, never in it. */
+.line {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	border-radius: var(--semantic-dimension-radius-small);
+	corner-shape: squircle;
+	padding-inline: 0.5rem;
+}
+
+.chat {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 0.375rem;
+	min-inline-size: 0;
+	padding-block: 0.3125rem;
+	color: inherit;
+	text-decoration: none;
+}
+
+.fold > svg {
+	color: var(--semantic-color-icon-secondary);
+	transition: rotate 0.15s;
+}
+
+.fold[aria-expanded="true"] > svg {
+	rotate: 90deg;
+}
+
+.name {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.quiet {
+	flex: none;
+}
+
+.needs {
+	flex: none;
+	color: var(--semantic-color-text-primary);
+	font-weight: 600;
+}
+
+/* A word needs more room after its number than a dot, which has some in its box. */
+.filter > .needs {
+	margin-inline-start: 0.125rem;
+}
+
+.act,
+.mark {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	inline-size: 1rem;
+	block-size: 1rem;
+}
+
+/*
+ * Told apart by shape first: a quiet ring while idle, a full dot for news. Its colors are our own, as Pi Roam's green
+ * and red are for text, and in a dot this small as dark as its grey.
+ */
+.dot {
+	border: 1.5px solid var(--semantic-color-icon-secondary);
+	border-radius: 50%;
+	inline-size: 0.5rem;
+	block-size: 0.5rem;
+}
+
+.dot[data-status="idle"] {
+	opacity: 0.6;
+}
+
+.dot[data-status="done"] {
+	border-color: transparent;
+	background: light-dark(oklch(0.62 0.19 148), oklch(0.8 0.2 148)) border-box;
+}
+
+.dot[data-status="failed"] {
+	border-color: transparent;
+	background: light-dark(oklch(0.58 0.23 27), oklch(0.68 0.21 27)) border-box;
+}
+
+/* A done thread's dot is a button that marks it read: a checkmark under the mouse or the keyboard's focus. */
+.read > svg,
+.read:hover > .mark,
+.read:focus-visible > .mark {
+	display: none;
+}
+
+.read:hover > svg,
+.read:focus-visible > svg {
+	display: block;
+}
+
+.none {
+	margin: 0;
+	padding-block: 0.5rem;
+	color: var(--semantic-color-text-secondary);
+	text-align: center;
+}

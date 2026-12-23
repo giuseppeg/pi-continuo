@@ -1,0 +1,38 @@
+/* A project's color wins here, as it comes from the page's own style sheet. */
+.name {
+	flex-shrink: 0;
+	border: 0;
+	background: none;
+	padding: 0;
+	font: inherit;
+	font-weight: 600;
+}
+
+:where(.name) {
+	color: var(--semantic-color-text-primary);
+}
+
+button.name {
+	cursor: pointer;
+}
+
+button.name:hover {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.preview {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* Markdown is set in a serif face unless told otherwise: the app's own here, as in Pi Roam's answers. */
+.text {
+	--semantic-typography-prose-primary-font-family: var(--semantic-typography-ui-primary-font-family);
+	--semantic-typography-prose-secondary-font-family: var(--semantic-typography-ui-secondary-font-family);
+
+	margin-block-start: var(--semantic-dimension-space-gap-small);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	overflow-wrap: anywhere;
+}

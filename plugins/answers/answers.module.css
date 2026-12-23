@@ -1,0 +1,73 @@
+/*
+ * A digest in continuo's proportions: the TL;DR about 1.4 times the text, its context grey in the text's own size, then
+ * the button that unfolds the details. Elanor sets the font on each paragraph, so the sizes go there.
+ */
+.head {
+	--semantic-typography-prose-primary-font-family: var(--semantic-typography-ui-primary-font-family);
+
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 1rem;
+	margin-block-end: 1rem;
+	overflow-wrap: anywhere;
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+.gist p {
+	font-size: 1.5rem;
+	font-weight: 500;
+	line-height: 1.375;
+	text-wrap: balance;
+}
+
+.context p {
+	color: var(--semantic-color-text-secondary);
+}
+
+.toggle {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	border: 0;
+	background: none;
+	padding: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	cursor: pointer;
+}
+
+.toggle[hidden] {
+	display: none;
+}
+
+.toggle:hover {
+	color: var(--semantic-color-text-primary);
+}
+
+.toggle:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+}
+
+.toggle svg {
+	inline-size: 1rem;
+	block-size: 1rem;
+	transition: rotate 0.15s;
+}
+
+.toggle[aria-expanded="true"] svg {
+	rotate: 90deg;
+}
+
+/* What the digest says itself, and the details while they are folded. */
+:global([data-continuo-digest] > [data-continuo-block="said"]),
+:global([data-continuo-digest="folded"] > [data-continuo-block="details"]) {
+	display: none;
+}
+
+/* The format's switch: a step smaller than Attach and Send beside it. */
+.switch svg {
+	inline-size: 1rem;
+	block-size: 1rem;
+}
