@@ -65,7 +65,7 @@ const RENAME = agentTool(Workspace.name, "rename");
 
 /** What a read-only thread may call: whatever only reads, or hands work on. */
 const READS =
-	/^(read|codemode|threads|memory_read|memory_search|web_fetch|mcp__radius__tools_webFetch_run|web_search|pi__context__tools__(search|read)|pi__docs__tools__(list|read))$/;
+	/^(read|codemode|threads|memory_read|memory_search|web_fetch|web_search|mcp__.+__tools_web(Fetch|Search)_run|pi__context__tools__(search|read)|pi__docs__tools__(list|read))$/;
 
 export default defineFacet((host) => {
 	// The server's look: the main conversation as it is now, read in one commit.

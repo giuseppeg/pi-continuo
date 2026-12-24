@@ -64,7 +64,13 @@ it("draws what goes between a chat and its subagents the same way", { skip: NO_B
 
 		await browser.wait(`${line("scout done Dug,")} !== undefined`);
 		assert.ok((await height("scout done")) < 30);
-		await browser.evaluate(`${line("scout done")}.querySelector("[data-continuo-said-toggle]").click()`);
+		const toggle = `${line("scout done")}.querySelector("[data-continuo-said-toggle]").click()`;
+		await browser.evaluate(toggle);
+		await browser.wait(`${line("scout done")}.getBoundingClientRect().height > 800`);
+		await browser.evaluate(toggle);
+		await browser.wait(`${line("scout done")}.getBoundingClientRect().height < 30`);
+		// Pi Roam opens a message found by a search by its own Show more.
+		await browser.evaluate(`${line("scout done")}.querySelector("button[aria-controls]").click()`);
 		await browser.wait(`${line("scout done")}.getBoundingClientRect().height > 800`);
 
 		// Its name opens it beside the chat, where main's long task is one line too, and opens to its end.

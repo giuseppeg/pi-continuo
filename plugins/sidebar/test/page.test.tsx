@@ -216,6 +216,14 @@ it("lists main and each project with its threads, filters them, and does what it
 			"Settings and more3",
 		]),
 	);
+	// The arrows walk every line, a fold of things too.
+	const walked = document.querySelector<HTMLElement>("[data-continuo-threads] input")!;
+	walked.focus();
+	for (const _ of document.querySelectorAll("[data-continuo-threads] [data-continuo-line]")) {
+		fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
+	}
+	assert.equal(document.activeElement!.getAttribute("data-continuo-things"), "web:other");
+	walked.focus();
 	press('[data-continuo-things="web:other"]');
 	await waitFor(() => assert.deepEqual(things().slice(-2), ["house", "Inherited2"]));
 	press('[data-continuo-things="web:inherited"]');

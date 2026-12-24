@@ -174,7 +174,7 @@ export function ThreadList({
 		if (event.key === "ArrowDown" || event.key === "ArrowUp") {
 			event.preventDefault();
 			lines[at + (event.key === "ArrowDown" ? 1 : -1)]
-				?.querySelector<HTMLElement>("a, input, [data-continuo-all]")
+				?.querySelector<HTMLElement>("a, input, [data-continuo-all], [data-continuo-things]")
 				?.focus();
 		} else if (event.key === "Enter" && event.target instanceof HTMLInputElement && !event.nativeEvent.isComposing) {
 			event.currentTarget.querySelector<HTMLElement>("[data-continuo-chat]:not([data-continuo-heading]) a")?.click();

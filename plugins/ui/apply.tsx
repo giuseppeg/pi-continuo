@@ -7,7 +7,7 @@ import type { TitleBarViewProps } from "@earendil-works/pi-roam/v1/web/chrome";
 import styles from "./apply.module.css";
 import { messages } from "./messages.ts";
 
-const STATUS = ["status"] as const;
+const READ = ["toApply"] as const;
 
 /** Pi Roam's title bar. The notice is there only for an owner, the one who may apply; a phone has no room for more. */
 export function TitleBar({ BuiltIn, ...bar }: TitleBarViewProps) {
@@ -23,14 +23,13 @@ export function TitleBar({ BuiltIn, ...bar }: TitleBarViewProps) {
 	return <BuiltIn {...bar} BuiltIn={BuiltIn} plugins={plugins} />;
 }
 
-/** Shown while there is something to apply. What an apply can't load, the notice then says itself. */
+/** Shown while there is something to apply. A plugin that then fails to load, the notice says itself. */
 function Apply() {
 	const { t } = useMessages(messages);
-	const hold = useHeld(ControlPlugins, {}, STATUS);
+	const hold = useHeld(ControlPlugins, {}, READ);
 	const held = hold.kind === "ready" ? hold.held : undefined;
-	const { run, pending } = useAction(held);
-	const kind = held?.data.status.kind;
-	if (held === undefined || (kind !== "changed" && kind !== "failed")) {
+	const { run, pending, error } = useAction(held);
+	if (held === undefined || held.data.toApply === 0) {
 		return null;
 	}
 	return (
@@ -41,8 +40,10 @@ function Apply() {
 			disabled={pending}
 			hierarchy="secondary"
 			onClick={() => run((ctx) => held.plain.apply({}, ctx))}
+			semantic={error === undefined ? "neutral" : "negative"}
+			title={error}
 		>
-			{pending ? t("applying") : t("apply")}
+			{pending ? t("applying") : t(error === undefined ? "apply" : "applyFailed")}
 		</Button>
 	);
 }

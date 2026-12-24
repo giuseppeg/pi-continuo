@@ -1,7 +1,7 @@
 // Apply beside "1 plugin changed", in a real browser. It needs PI_ROAM_BROWSER_TESTS=1 and CHROMIUM_BIN.
 
 import assert from "node:assert/strict";
-import { cp, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { chmod, cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { it } from "node:test";
@@ -36,6 +36,14 @@ it("applies a changed plugin from the title bar", { skip: NO_BROWSER }, async ()
 		const file = join(root, "plugins/ui/messages.ts");
 		await writeFile(file, (await readFile(file, "utf8")).replace('"Search settings"', '"Search all settings"'));
 		await browser.wait(`document.querySelector("[data-continuo-apply]") !== null`);
+		// Pi Roam refuses while everyone may write its plugins folder: the button says so, and takes another press.
+		const own = join(page.server.dataDir, "plugins");
+		await mkdir(own, { recursive: true });
+		const says = `document.querySelector("[data-continuo-apply]").title`;
+		await chmod(own, 0o777);
+		await browser.click("[data-continuo-apply]");
+		await browser.wait(`${says} !== ""`);
+		await chmod(own, 0o755);
 		await browser.click("[data-continuo-apply]");
 		await browser.wait(`document.querySelector("[data-continuo-apply], [data-plugins-chip]") === null`);
 	} finally {

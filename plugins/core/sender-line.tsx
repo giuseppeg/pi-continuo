@@ -11,7 +11,7 @@ import {
 	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
 import { type SenderLineProps, useOpenConversation } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { messages } from "./messages.ts";
 import styles from "./sender-line.module.css";
 import names from "./thread-lines.module.css";
@@ -46,9 +46,25 @@ function Subagent({ sender }: { sender: Extract<SenderLineProps["sender"], { kin
 	const [isOpen, setIsOpen] = useState(false);
 	const openConversation = useOpenConversation();
 	const { name, conversation, outcome } = sender;
+	/** Pi Roam presses its own Show more, which we hide, to show a message found by a search: the line opens too. */
+	const followMore = useCallback((head: HTMLDivElement) => {
+		const bubble = head.parentElement!;
+		function follow(event: MouseEvent) {
+			if ((event.target as Element).closest('button[aria-controls][aria-expanded="false"]')) {
+				setIsOpen(true);
+			}
+		}
+		bubble.addEventListener("click", follow);
+		return () => bubble.removeEventListener("click", follow);
+	}, []);
 	return (
 		<>
-			<div className={styles.head} data-continuo-said={isOpen ? "open" : "closed"} data-transcript-sender="subagent">
+			<div
+				className={styles.head}
+				data-continuo-said={isOpen ? "open" : "closed"}
+				data-transcript-sender="subagent"
+				ref={followMore}
+			>
 				<ChatBubbleIcon aria-hidden />
 				{outcome === undefined && <span>{t("messageFrom")}</span>}
 				{openConversation === undefined ? (

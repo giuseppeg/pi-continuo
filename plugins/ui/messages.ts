@@ -9,6 +9,7 @@ export const messages = uiPlugin.messages({
 		stop: "Stop",
 		apply: "Apply",
 		applying: "Applying…",
+		applyFailed: "Apply failed, retry",
 		noSettings: "No setting here matches.",
 	},
 });

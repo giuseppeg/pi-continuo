@@ -7,6 +7,7 @@ import {
 	KeyboardArrowDownIcon,
 	SettingsIcon,
 	SubdirectoryArrowRightIcon,
+	useManagedThings,
 	useMessages,
 	usePageSlot,
 	VisibilityOffIcon,
@@ -17,6 +18,9 @@ import { messages } from "./messages.ts";
 import { OpenThings } from "./mode.ts";
 import styles from "./sidebar.module.css";
 import list from "./thread-list.module.css";
+
+/** Only what is in the chat itself, as every thread shown asks, and what it inherits is long. */
+const HERE = { from: "here" } as const;
 
 /** Read the rail's listing the same way for a thread's arrow and for its rows. */
 export function useLevelThings({
@@ -29,7 +33,7 @@ export function useLevelThings({
 	readonly of: "place" | "session";
 }): LevelThings {
 	const id = path.at(-1)!;
-	const listed = model.source.useThings(id);
+	const listed = useManagedThings(id, of === "session" ? HERE : undefined);
 	const grouping = model.source.useGrouping();
 	return of === "place" ? model.things(id, path, listed, grouping) : model.sessionThings(id, path, listed, grouping);
 }

@@ -18,6 +18,7 @@ import {
 	within,
 } from "@earendil-works/pi-roam/v1/testing";
 import { Mains } from "../contract.ts";
+import { gistOf } from "../gist.ts";
 import { answerText, questionsOf } from "../questions.ts";
 
 const REPLY = `Two things to settle.
@@ -73,7 +74,7 @@ it("reads a reply's questions, none in a code block, and answers with only what 
 	assert.equal(answerText({ questions, picks: { 1: [2, 0] } }), "Which rooms?\n\n- [x] Hall\n- [x] Attic");
 });
 
-it("reads options as models write them, and no checklist", () => {
+it("reads options and a TL;DR as models write them, and no checklist or code", () => {
 	const [rooms, ...more] = questionsOf({
 		text: "1. Which rooms?\n\n    - [ ] Hall\n      the big one\n\n    - [?] Bath\n\nDone:\n\n- [x] tests\n- [ ] docs",
 	});
@@ -82,11 +83,17 @@ it("reads options as models write them, and no checklist", () => {
 		{ label: "Hall\nthe big one", recommended: false },
 		{ label: "Bath", recommended: true },
 	]);
-	assert.deepEqual(questionsOf({ text: "Sure?\n\n- ( ) Yes (?)\n- ( ) (?) No\n- ( ) Why (not)?" })[0]!.options, [
+	assert.deepEqual(questionsOf({ text: "Sure?\n\n- ( ) Yes (?)  \n- ( ) (?) No\n- ( ) Why (not)?" })[0]!.options, [
 		{ label: "Yes", recommended: true },
 		{ label: "No", recommended: true },
 		{ label: "Why (not)?", recommended: false },
 	]);
+	assert.equal(
+		gistOf({ text: "Fix it:\n\n```\nTL;DR old\n```\n\n**TL;DR: it is **so** new**\n" }),
+		"it is **so** new",
+	);
+	assert.equal(gistOf({ text: "Fix it:\n\n```\nTL;DR old" }), "Fix it:");
+	assert.equal(gistOf({ text: "- a\n\n**TL;DR** it **works**" }), "it **works**");
 	assert.equal(questionsOf({ text: "Which?\n\n1. ( ) One\n2. ( ) Two" })[0]!.options.length, 2);
 });
 
