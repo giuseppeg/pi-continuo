@@ -28,7 +28,9 @@ const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const PLUGINS = [ROOT, builtInPlugin("prompt"), builtInPlugin("agent-to-agent"), builtInPlugin("coding")];
 
 it("hides synced skills and says how to answer other chats, in our chats only", { timeout: 60_000 }, async () => {
-	const folder = await realpath(await mkdtemp(join(tmpdir(), "continuo-")));
+	// The project lives in a folder of a hidden name: its own skills still show.
+	const root = await realpath(await mkdtemp(join(tmpdir(), "continuo-")));
+	const folder = join(root, "synced");
 	for (const path of ["synced/abc/theirs", "mine", "other"]) {
 		const name = path.split("/").at(-1);
 		await mkdir(join(folder, ".agents/skills", path), { recursive: true });
@@ -52,11 +54,15 @@ it("hides synced skills and says how to answer other chats, in our chats only", 
 			h.respond([fauxAssistantMessage("ok")]);
 			await h.ask("hi", context);
 			const skills = h.sections().get("skills") ?? "";
-			return { skills: skills.match(/test-\w+(?=<)/g), others: h.sections().get("a2a") ?? "" };
+			return {
+				skills: skills.match(/test-\w+(?=<)/g),
+				others: h.sections().get("a2a"),
+				ours: h.sections().get("continuo"),
+			};
 		}
 		const stock = await told();
 		assert.deepEqual(stock.skills, ["test-mine", "test-other", "test-theirs"]);
-		assert.match(stock.others, /reply with pi__agent_to_agent__messages__send/);
+		assert.match(stock.others ?? "", /reply with pi__agent_to_agent__messages__send/);
 
 		const { person } = await machineOwner(t, context);
 		await t.host.root(async (ctx) => {
@@ -67,7 +73,8 @@ it("hides synced skills and says how to answer other chats, in our chats only", 
 		}, context);
 		const ours = await told();
 		assert.deepEqual(ours.skills, ["test-mine", "test-other"]);
-		assert.ok(ours.others.includes(OTHER_CHATS));
+		assert.equal(ours.others, undefined);
+		assert.ok(ours.ours?.includes(OTHER_CHATS));
 
 		const thing = (await one(SettingsKind.name)) as never;
 		await t.host.root(async (ctx) => {
@@ -79,6 +86,6 @@ it("hides synced skills and says how to answer other chats, in our chats only", 
 	} finally {
 		await h.close(context);
 		await t.close(context);
-		await rm(folder, { recursive: true, force: true });
+		await rm(root, { recursive: true, force: true });
 	}
 });

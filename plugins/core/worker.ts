@@ -215,7 +215,7 @@ export default defineFacet((host) => {
 							render: async (input, context) => {
 								const text = await section.render(input, context);
 								await chord((ctx) => until(chat.me, (now) => now !== undefined, ctx), context);
-								return text !== undefined && isOurs(input.conversationId) ? OTHER_CHATS : text;
+								return isOurs(input.conversationId) ? undefined : text;
 							},
 						}),
 					},
@@ -233,7 +233,14 @@ export default defineFacet((host) => {
 								const hidden = hiddenSkills();
 								const shown = text.replace(/ *<skill>.*?<\/skill>\n/gs, (skill) => {
 									const path = /<location>(.*)<\/location>/.exec(skill)?.[1] ?? "";
-									return path.split(/[\\/]/).some((part) => hidden.includes(part)) ? "" : skill;
+									// Only what is below the skills folder: a project may live in a folder of the same name.
+									const [, ...below] = path.split(/[\\/]skills[\\/]/);
+									return below
+										.join("/")
+										.split(/[\\/]/)
+										.some((part) => hidden.includes(part))
+										? ""
+										: skill;
 								});
 								return shown === text || shown.includes("<skill>") ? shown : undefined;
 							},
@@ -298,7 +305,7 @@ export default defineFacet((host) => {
 					{
 						key: "continuo",
 						render: ({ conversationId }) =>
-							isMain(conversationId) ? `${roleText({ me })}\n\n${QUESTIONS}` : undefined,
+							isMain(conversationId) ? `${roleText({ me })}\n\n${OTHER_CHATS}\n\n${QUESTIONS}` : undefined,
 					},
 					{
 						key: "threads",
