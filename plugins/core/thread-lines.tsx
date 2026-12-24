@@ -15,6 +15,7 @@ import {
 import type { CardArgs, EntryRendererProps, ItemCall, ToolCard } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type ChatRow, Chats } from "./contract.ts";
 import { EventLine } from "./event-line.tsx";
+import { gistOf } from "./gist.ts";
 import { messages } from "./messages.ts";
 import type { Call, CallSubject, Reported, Told } from "./own.ts";
 import styles from "./thread-lines.module.css";
@@ -138,7 +139,7 @@ function ChatName({
 }
 
 function Preview({ text }: { text: string }) {
-	return <span className={styles.preview}>{text.trim().split("\n")[0]}</span>;
+	return <span className={styles.preview}>{gistOf({ text })}</span>;
 }
 
 function Text({ text }: { text: string }) {

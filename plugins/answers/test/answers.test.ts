@@ -71,9 +71,10 @@ it("tells a chat its format, a flip from the next request on", async () => {
 		}
 		assert.equal(await told(), undefined, "none of ours");
 		await become({ role: "thread", own: false });
-		assert.equal(await told(), undefined, "a thread another chat started, never picked");
+		const auto = ["Answer format for this chat: auto", "The reply template, for"];
+		assert.deepEqual(await told(), auto, "a thread another chat started, never picked");
 		await become({ role: "main", own: false });
-		assert.deepEqual(await told(), ["Answer format for this chat: auto", "The reply template, for"]);
+		assert.deepEqual(await told(), auto);
 		await pick({ format: "digest" });
 		assert.deepEqual(await told(), ["Answer format for this chat: digest", "The reply template, for"]);
 		await pick({ format: "standard" });

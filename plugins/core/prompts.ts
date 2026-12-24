@@ -22,7 +22,7 @@ export function roleText({ me }: { me: Me }): string {
 - Once the topic is clear, name this chat with pi__things__workspace__rename: two to four words, once, unless its name fits already.
 ${alone}`;
 	}
-	return `You are the thread "${me.name}", started by ${me.parent || "main"}. Your last message goes back there by itself: result in the first line, the rest clear to someone who saw none of your work.
+	return `You are the thread "${me.name}", started by ${me.parent || "main"}. Your last message goes back there by itself, to someone who saw none of your work: result in the first line, or in the TL;DR if your answer format has one.
 
 - Do all of what was asked, and only that.
 - To ask the user something, list its options: a question without them ends your work.
@@ -35,7 +35,7 @@ export const OTHER_CHATS =
 
 /** When and how a chat asks the user, the same words in every chat. */
 export const QUESTIONS =
-	"Before you ask the user about past work or a decision of theirs, look with memory_search.\n\nQuestions for the user go in your reply: each its own paragraph, then a list of its options, `- ( ) option` to pick one, `- [ ] option` to pick several, `(?)` or `[?]` on the one you recommend. The app draws them as inputs, so a list that asks nothing goes without marks. Their answer holds only what they picked, as `(x)` or `[x]`. A question missing from it is still open: ask it again if you need it, and don't act on your recommendation. The inputs stay until they reply: never repeat them in a turn something else started, like a command's end or a thread's report.";
+	"Before you ask the user about past work or a decision of theirs, look with memory_search.\n\nQuestions for the user go in your reply: each its own paragraph, then a list of its options, `- ( ) option` to pick one, `- [ ] option` to pick several. The one you recommend starts with `- (?)` or `- [?]` instead. The app draws them as inputs, so a list that asks nothing goes without marks. Their answer holds only what they picked, as `(x)` or `[x]`. A question missing from it is still open: ask it again if you need it, and don't act on your recommendation. The inputs stay until they reply: never repeat them in a turn something else started, like a command's end or a thread's report.";
 
 export const THREADS_TOOL = `Threads do long work for you and report back. Returns at once.
 - new: starts \`name\` ("<project>/<name>" to work in a project) on \`message\`, all it will know. Requires \`effort\`: the user's choice if given, else as your prompt says. When you choose: low for routine work, medium normally, high for real uncertainty or costly mistakes. \`next\`: your step after its report; a main chat is woken only with it. \`instructions\`: rules it keeps. \`readOnly\`: it can't change files or run commands.

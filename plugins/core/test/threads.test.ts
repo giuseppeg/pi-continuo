@@ -827,7 +827,7 @@ it("lists every thread at work, failed or being stopped, and the ten whose work 
 			state: name === "busy" || name === "broken" ? "open" : "done",
 			failure: name === "broken" ? "no credit" : "",
 			asking: false,
-			report: "ok",
+			report: "- a detail\n\nTL;DR ok",
 			delivered: true,
 			sent: true,
 			at: (at + 1) as never,

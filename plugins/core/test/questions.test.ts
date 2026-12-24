@@ -82,6 +82,11 @@ it("reads options as models write them, and no checklist", () => {
 		{ label: "Hall\nthe big one", recommended: false },
 		{ label: "Bath", recommended: true },
 	]);
+	assert.deepEqual(questionsOf({ text: "Sure?\n\n- ( ) Yes (?)\n- ( ) (?) No\n- ( ) Why (not)?" })[0]!.options, [
+		{ label: "Yes", recommended: true },
+		{ label: "No", recommended: true },
+		{ label: "Why (not)?", recommended: false },
+	]);
 	assert.equal(questionsOf({ text: "Which?\n\n1. ( ) One\n2. ( ) Two" })[0]!.options.length, 2);
 });
 

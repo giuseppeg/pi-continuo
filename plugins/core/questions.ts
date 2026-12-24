@@ -71,14 +71,16 @@ export function questionsOf({ text }: { text: string }): Question[] {
 			paragraph = blank || list !== undefined ? [line] : [...paragraph, line];
 			list = undefined;
 		} else {
-			const [, one, several, label] = option;
+			const [, one, several, words] = option;
+			// Models also write the recommended mark beside the empty one, or after the option.
+			const label = words!.replace(/^(?:\(\?\)|\[\?\]) | (?:\(\?\)|\[\?\])$/, "").trim();
 			const many = several !== undefined;
 			if (list === undefined || list.many !== many) {
 				list = { text: paragraph.join("\n"), many, options: [] };
 				questions.push(list);
 				paragraph = [];
 			}
-			list.options.push({ label: label!.trim(), recommended: (one ?? several) === "?" });
+			list.options.push({ label, recommended: (one ?? several) === "?" || label !== words!.trim() });
 			if (/x/i.test(one ?? several!)) {
 				ticked.add(list);
 			}

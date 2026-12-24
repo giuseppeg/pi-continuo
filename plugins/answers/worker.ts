@@ -33,8 +33,7 @@ export default defineFacet((host) => {
 							}),
 							context,
 						);
-						// On auto, a thread another chat started reports as its role says, to that chat.
-						if (!me || !format || (me.role === "thread" && !me.own && format === "auto")) {
+						if (!me || !format) {
 							return undefined;
 						}
 						return wordsOf({ format });

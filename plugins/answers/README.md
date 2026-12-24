@@ -12,7 +12,7 @@ Beside Send in a main or a thread. A press goes to the next format, and it count
 
 The template is details, a `Context:` paragraph, a `TL;DR` line, then optional questions.
 
-A thread that another chat started reports as its role says while it is on auto. It hears of a format only once you pick standard or digest there. Subagents and sessions that are no main or thread never do. Only people who may choose the chat's model see the switch.
+A thread that another chat started follows its format too, its report included: the line about it in main is its TL;DR. Subagents and sessions that are no main or thread never do. Only people who may choose the chat's model see the switch.
 
 ## The digest
 

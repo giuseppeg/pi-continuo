@@ -34,6 +34,7 @@ import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
 import { AgentKind, SessionControl, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import type { ModelChooser } from "./contract.server.ts";
 import { type Settings, SettingsKind } from "./contract.ts";
+import { gistOf } from "./gist.ts";
 import { Asked, type Call, type CallAnswer, Look, Reported, Told } from "./own.ts";
 import { corePlugin } from "./plugin.ts";
 import { above, below, refusal } from "./policy.ts";
@@ -661,7 +662,7 @@ export function followingText({
 				}
 				return `${name}: ${request.asking ? "waits for the user's answer" : "working"}`;
 			}
-			return `${name}: ${request.state}, "${firstLine(request.report)}"`;
+			return `${name}: ${request.state}, "${firstLine(gistOf({ text: request.report }))}"`;
 		})
 		.sort()
 		.join("\n");
