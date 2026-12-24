@@ -7,6 +7,8 @@ export const messages = uiPlugin.messages({
 		searchSettings: "Search settings",
 		clearSearch: "Clear search",
 		stop: "Stop",
+		apply: "Apply",
+		applying: "Applying…",
 		noSettings: "No setting here matches.",
 	},
 });

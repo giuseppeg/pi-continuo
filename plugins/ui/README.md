@@ -6,6 +6,7 @@ How Pi Roam's own page looks. Every restyling of it goes here; what the sidebar 
 - The open chat's tab has its name instead of "Chat", a thread's as `⎇ project/thread`.
 - While the chat shows, its tab is filled with the project's color, also while another side of a split page is in use. Its text is white or black, whichever reads better on it (at least 4.5:1). The message field's border and its Send arrow have the color too. A thread outside a project has its own. Main's tab stays neutral; its border and arrow have the text's color. Other tabs are grey.
 - The title bar, which names the chat while the sidebar is collapsed, says `project/thread`, or the project's name for its main. The icon before it is a ⎇ in the chat's color, plain for the global main; while the chat works, failed or has news, Pi Roam's own mark for that shows.
+- "1 plugin changed" in the title bar has an Apply button beside it, which applies right away. The notice itself still opens the Plugins page. Not on a phone.
 - Tabs look like a browser's: the one in use is a filled box, the others are bare with a short line between them.
 - Rounded boxes have squircle corners, with larger radii. Circles and pills stay round, and a browser without `corner-shape` keeps Pi Roam's own corners.
 - The sidebar's foot is lower and the collapsed sidebar narrower. The row under the message field is level with the foot's icons.

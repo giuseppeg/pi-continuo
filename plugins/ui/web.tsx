@@ -2,10 +2,12 @@
 // color, and the open chat's name and color.
 
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
-import { pageHold, useMessages, usePageView } from "@earendil-works/pi-roam/v1/web";
+import { Components, componentOf, pageHold, useMessages, usePageView } from "@earendil-works/pi-roam/v1/web";
+import { TitleBarView } from "@earendil-works/pi-roam/v1/web/chrome";
 import { composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect } from "react";
 import { useSessions } from "../core/contract.web.ts";
+import { TitleBar } from "./apply.tsx";
 import { projectColor, textOnProjectColor } from "./color.ts";
 import { messages } from "./messages.ts";
 import { uiPlugin } from "./plugin.ts";
@@ -84,6 +86,7 @@ export function Ui() {
 export default defineFacet((_host, self) => {
 	pageHold(self, Ui);
 	pageHold(self, SettingsSearch);
+	self.contribute(Components, [componentOf(TitleBarView, TitleBar, { replaces: true })]);
 	composerPart(self, { slot: "controls", part: uiPlugin.id("stop"), component: StopWhileWriting });
 	self.contribute(Translations, messages.translations);
 });
