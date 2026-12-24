@@ -57,6 +57,9 @@ export const messages = corePlugin.messages({
 		maxThreads: "Unfinished threads one thread may have",
 		maxMain: "Unfinished threads main may have",
 		limitNote: "Leave a limit empty for none.",
+		hiddenSkills: "Hide skills in folders named",
+		hiddenSkillsNote:
+			"Separate names with commas. Agents aren't told of these skills, you can still name one with @. Claude's apps put theirs in “synced”.",
 		policy: "Who may message whom",
 		family: "Parent and children",
 		project: "Same project",

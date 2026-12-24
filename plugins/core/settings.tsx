@@ -12,7 +12,7 @@ import { useState } from "react";
 import type { Policy, Settings, SettingsKind } from "./contract.ts";
 import { messages } from "./messages.ts";
 
-export const SETTINGS_READ = ["settings"] as const;
+export const SETTINGS_READ = ["settings", "hiddenSkills"] as const;
 
 /** Every setting, each saved on its own as it changes. */
 export function SettingsPart({
@@ -23,7 +23,8 @@ export function SettingsPart({
 	const { t } = useMessages(messages);
 	const action = useAction(held);
 	const edit = readOnly ? undefined : held.can.edit;
-	const { settings } = held.data;
+	const { settings, hiddenSkills } = held.data;
+	const [names, setNames] = useState<string>();
 
 	async function save(fields: Partial<Settings>): Promise<void> {
 		await action.overlap((ctx) => edit!.set(fields, ctx));
@@ -67,6 +68,25 @@ export function SettingsPart({
 			/>
 			<NumberRow label={t("maxMain")} onSave={edit && ((maxMain) => save({ maxMain }))} value={settings.maxMain} />
 			<Text>{t("limitNote")}</Text>
+			<ValueRow
+				control={
+					<Input
+						aria-label={t("hiddenSkills")}
+						disabled={edit === undefined}
+						onBlur={async () => {
+							if (names !== undefined) {
+								const list = names.split(",").flatMap((name) => name.trim() || []);
+								await action.overlap((ctx) => edit!.hideSkills({ names: list }, ctx));
+							}
+							setNames(undefined);
+						}}
+						onChange={(event) => setNames(event.currentTarget.value)}
+						value={names ?? hiddenSkills.join(", ")}
+					/>
+				}
+				label={t("hiddenSkills")}
+			/>
+			<Text>{t("hiddenSkillsNote")}</Text>
 			<ErrorLine text={action.error} />
 		</Stack>
 	);

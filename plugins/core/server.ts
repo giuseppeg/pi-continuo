@@ -14,7 +14,18 @@ import { ServerRuntime, serveRequestTypes, serveSelections, thingServer } from "
 import { MachineConnections } from "@earendil-works/pi-roam/v1/server/environments";
 import { SessionRemoved } from "@earendil-works/pi-roam/v1/server/sessions";
 import { ChatModels, ChatOf, type KnownChat, KnownChats } from "./contract.server.ts";
-import { Chats, DEFAULTS, Jobs, Mains, Sessions, Settings, SettingsKind, ThisChat } from "./contract.ts";
+import {
+	Chats,
+	DEFAULTS,
+	HIDDEN_SKILLS,
+	HiddenSkills,
+	Jobs,
+	Mains,
+	Sessions,
+	Settings,
+	SettingsKind,
+	ThisChat,
+} from "./contract.ts";
 import {
 	catchUp,
 	changed,
@@ -35,6 +46,11 @@ import { Questions } from "./questions.ts";
 import { type Chat, CoreStore, serveStore } from "./store.ts";
 
 const Values = corePlugin.thingValue(SettingsKind, "values", { version: 1, schema: Settings, empty: DEFAULTS });
+const Hidden = corePlugin.thingValue(SettingsKind, "hidden-skills", {
+	version: 1,
+	schema: HiddenSkills,
+	empty: HIDDEN_SKILLS,
+});
 
 /** How often work asked of an archived thread is looked for. */
 const EVERY = 60_000;
@@ -52,14 +68,20 @@ export default defineFacet((host, self) => {
 	serveRequestTypes(self, [Questions]);
 	host.serve(ChatModels, { compose: (table) => table[0]?.value });
 	thingServer(host, SettingsKind, {
-		values: [Values],
+		values: [Values, Hidden],
 		implement: ({ thing, self }) => {
 			const values = Values.at(self, thing);
+			const hidden = Hidden.at(self, thing);
 			return {
 				settings: () => values.value,
 				set: async (fields, ctx) => {
 					await values.update((now) => ({ ...now, ...fields }), ctx);
 					return values.value.value;
+				},
+				hiddenSkills: () => hidden.value,
+				hideSkills: async ({ names }, ctx) => {
+					await hidden.update(() => names, ctx);
+					return null;
 				},
 			};
 		},

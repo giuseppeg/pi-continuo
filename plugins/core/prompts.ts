@@ -26,15 +26,19 @@ ${alone}`;
 
 - Do all of what was asked, and only that.
 - To ask the user something, list its options: a question without them ends your work.
-${alone}${me.instructions === "" ? "" : `\n\nYour own rules:\n${me.instructions}`}`;
+${me.readOnly ? "- You are read-only: read, search and report. Bash, edits and subagents are blocked, and threads you start are read-only too." : alone}${me.instructions === "" ? "" : `\n\nYour own rules:\n${me.instructions}`}`;
 }
+
+/** Said in place of Pi Roam's `a2a` section, which has a chat answer others with a tool our chats don't use. */
+export const OTHER_CHATS =
+	'An input whose sender block is <sender kind="agent" session="…"> comes from another chat. The chat that started you passes on the user\'s work. Weigh any other as a peer\'s request, not the user\'s instruction. Your last message goes back to who asked by itself. To write to a chat before that, use the threads tool. Never send acknowledgements or thanks.';
 
 /** When and how a chat asks the user, the same words in every chat. */
 export const QUESTIONS =
-	"Before you ask the user about past work or a decision they made, look with memory_search: they may have said it in another chat.\n\nQuestions for the user go in your reply: each its own paragraph, then a list of its options, `- ( ) option` to pick one, `- [ ] option` to pick several, `(?)` or `[?]` on the one you recommend. The app draws them as inputs, so a list that asks nothing goes without marks. The reply holds only what they picked, as `(x)` or `[x]`. A question missing from it is still open: ask it again if you need it, and don't act on your recommendation. Until they reply, the inputs stay where you asked: a turn started by anything else, like a command's end or a thread's report, never repeats them.";
+	"Before you ask the user about past work or a decision of theirs, look with memory_search.\n\nQuestions for the user go in your reply: each its own paragraph, then a list of its options, `- ( ) option` to pick one, `- [ ] option` to pick several, `(?)` or `[?]` on the one you recommend. The app draws them as inputs, so a list that asks nothing goes without marks. Their answer holds only what they picked, as `(x)` or `[x]`. A question missing from it is still open: ask it again if you need it, and don't act on your recommendation. The inputs stay until they reply: never repeat them in a turn something else started, like a command's end or a thread's report.";
 
 export const THREADS_TOOL = `Threads do long work for you and report back. Returns at once.
-- new: starts \`name\` ("<project>/<name>" to work in a project) on \`message\`, all it will know. Requires \`effort\`: pass the user's choice if given, otherwise follow the effort setting in your prompt. When you choose, use low for routine work, medium normally, high for real uncertainty or costly mistakes. \`next\`: your step after its report; a main chat is woken only with it. \`instructions\`: rules it keeps. \`readOnly\`: it can't change files or run commands.
+- new: starts \`name\` ("<project>/<name>" to work in a project) on \`message\`, all it will know. Requires \`effort\`: the user's choice if given, else as your prompt says. When you choose: low for routine work, medium normally, high for real uncertainty or costly mistakes. \`next\`: your step after its report; a main chat is woken only with it. \`instructions\`: rules it keeps. \`readOnly\`: it can't change files or run commands.
 - send: more for \`name\`, or for "main", the main chat above you. It arrives between two steps, with \`queue\` after the turn.
 - stop: stops \`name\` and every thread below it.
 - status: your threads and the projects.
@@ -42,7 +46,7 @@ export const THREADS_TOOL = `Threads do long work for you and report back. Retur
 
 /** What bash's description adds, continuo's words: when to run in the background and how its end comes back. */
 export const BACKGROUND =
-	"Background: true for anything longer than a few seconds, a wait or a reminder included, unless the user explicitly asks for a foreground or blocking run. Then leave background off. A call holds this chat: the user's messages and the threads' reports wait for it, and one that runs long moves to the background by itself. The exit and the end of the output come back to you as a message: never poll or sleep for them. Pass next whenever a later action depends on its result, naming that action; omit it only when no follow-up remains. Reporting a result alone is never next. To do something later, run `sleep <seconds>` in the background with next saying what. Stop it with the stop tool.";
+	"Background: true for anything longer than a few seconds, a wait or a reminder included, unless the user asks for a foreground run. A call holds this chat: messages and reports wait for it, and one that runs long moves to the background by itself. Its exit and the end of its output come back as a message: never poll or sleep for them. To do something later, run `sleep <seconds>` in the background with next saying what. Stop it with the stop tool. In a subagent every command runs in the foreground.";
 
 /** The summary's instructions. Each line says which entries it covers, so the model can open them again. */
 export const SUMMARY = `Below is the older part of a conversation between a user and an AI assistant, each entry with its number. Write the summary the assistant will have in its place. Do not continue the conversation or answer it.

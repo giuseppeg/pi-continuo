@@ -30,6 +30,7 @@ import {
 	CompactionTask,
 	type ConversationId,
 	chord,
+	defineExtension,
 	type EntryId,
 	type EntryRecord,
 	GenerationTask,
@@ -54,7 +55,7 @@ import { Command, commands, moved, stopCommands } from "./commands.ts";
 import { Job, type Me, SettingsKind, ThisChat } from "./contract.ts";
 import { Asked, Call, type CallSubject, Desk, Ended, Look, Reported, Running, Told } from "./own.ts";
 import { corePlugin } from "./plugin.ts";
-import { QUESTIONS, roleText, SUMMARY, THREADS_TOOL } from "./prompts.ts";
+import { OTHER_CHATS, QUESTIONS, roleText, SUMMARY, THREADS_TOOL } from "./prompts.ts";
 import { questions, textOf } from "./questions-agent.ts";
 
 /** Pi Roam's tools that our chats do without. */
@@ -175,6 +176,8 @@ export default defineFacet((host) => {
 		const settings = self.registry(SessionSettings);
 		const desk = self.get(Desk, {});
 		const chat = self.get(ThisChat, {});
+		/** The folders of skills to hide, from the settings this session holds. */
+		let hiddenSkills: () => readonly string[] = () => [];
 
 		function isMain(conversation: ConversationId): boolean {
 			return settings.value?.known === true && settings.value.main === conversationKey(conversation);
@@ -199,6 +202,44 @@ export default defineFacet((host) => {
 					return isOurs(conversation);
 				},
 				session: worker.session,
+			}),
+			// What Pi Roam tells every agent and our chats do without. A section that changed its form shows as it is.
+			defineExtension({
+				name: corePlugin.id("sections"),
+				wraps: [
+					{
+						kind: "section",
+						section: "a2a",
+						wrap: (section) => ({
+							...section,
+							render: async (input, context) => {
+								const text = await section.render(input, context);
+								await chord((ctx) => until(chat.me, (now) => now !== undefined, ctx), context);
+								return text !== undefined && isOurs(input.conversationId) ? OTHER_CHATS : text;
+							},
+						}),
+					},
+					{
+						kind: "section",
+						section: "skills",
+						wrap: (section) => ({
+							...section,
+							render: async (input, context) => {
+								const text = await section.render(input, context);
+								const me = await chord((ctx) => until(chat.me, (now) => now !== undefined, ctx), context);
+								if (text === undefined || me === null) {
+									return text;
+								}
+								const hidden = hiddenSkills();
+								const shown = text.replace(/ *<skill>.*?<\/skill>\n/gs, (skill) => {
+									const path = /<location>(.*)<\/location>/.exec(skill)?.[1] ?? "";
+									return path.split(/[\\/]/).some((part) => hidden.includes(part)) ? "" : skill;
+								});
+								return shown === text || shown.includes("<skill>") ? shown : undefined;
+							},
+						}),
+					},
+				],
 			}),
 		]);
 
@@ -237,6 +278,7 @@ export default defineFacet((host) => {
 		thingHarness(self, SettingsKind, (things) => {
 			const nearest = things.at(-1);
 			const limits = nearest === undefined ? undefined : withTicks(nearest.ref, "use");
+			hiddenSkills = () => limits?.hiddenSkills.value ?? [];
 			const me = chat.me.value ?? null;
 			const again = againWhen([chat.me], (now) => JSON.stringify(now ?? null));
 			if (limits === undefined || me === null) {

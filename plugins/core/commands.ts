@@ -141,7 +141,7 @@ const PARAMETERS = {
 	next: {
 		type: "string",
 		description:
-			"With background: required when a later step depends on its result. Name that step; omit only when no follow-up action remains. Reporting a result alone is never next. It is shown to you with the end.",
+			"With background: your step after it ends, shown to you then. Required when one depends on the result. Reporting the result is no step.",
 	},
 };
 type Given = { command: string; background?: boolean; description: string; next?: string };

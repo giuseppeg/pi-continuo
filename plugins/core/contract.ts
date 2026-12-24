@@ -85,8 +85,14 @@ export const DEFAULTS: Settings = {
 	policy: "family",
 };
 
+/** The names of skill folders our chats aren't told of. */
+export const HiddenSkills = arr(str({ min: 1, max: 200 }), { max: 200 });
+
+/** `synced` is where Claude's apps keep the skills they sync into the shared folder, and put back when deleted. */
+export const HIDDEN_SKILLS = ["synced"];
+
 /** The settings' one thing, seeded in Pi. The agents' tick is what gives a main or a thread its tools. */
-export const SettingsKind = corePlugin.thing("settings", {
+const SettingsKindV1 = corePlugin.thing("settings", {
 	version: 1,
 	seed: { name: "continuo", input: {} },
 	input: obj({}),
@@ -111,6 +117,15 @@ export const SettingsKind = corePlugin.thing("settings", {
 		edit: { label: messages.message("tickEdit"), for: "people", gives: ["read", "set"], atLeast: editor },
 	},
 });
+/** Version 2 adds the hidden skills. */
+export const SettingsKind = SettingsKindV1.evolve((edit) =>
+	edit
+		.addState("hiddenSkills", HiddenSkills)
+		.addMethod("hideSkills", obj({ names: HiddenSkills }), nul())
+		.changeTick("read", { gives: ["settings", "hiddenSkills"] })
+		.changeTick("use", { gives: ["settings", "hiddenSkills"] })
+		.changeTick("edit", { gives: ["read", "set", "hideSkills"] }),
+);
 
 /** What a session is to us: a main or a thread. Any other session is `null` and gets nothing of ours. */
 export const Me = obj({

@@ -15,5 +15,7 @@ One main chat that never ends, a main per project, and threads that do the long 
 - **Who may message whom** is a setting: parent and children (the default), same project, or everyone.
 - **Long commands** don't hold a chat: the model starts them in the background, and any other bash command moves there 3 seconds after you write, or after 2 minutes. The model has to say in a few plain words what each command does, so every job has a name you can read. The chat shows the job number and whether it launched or moved. Its exit comes back as a line that opens to the command and its output. Under the message field, "1 job" counts those of every chat: press it to watch or stop one.
 - **Compaction**: past a set size the older part of a chat is replaced, for the model only, by a summary whose lines name the entries they cover. The transcript stays whole.
+- **Skills**: Claude's apps sync theirs into `~/.agents/skills/synced`, and put them back when you delete them. Chats aren't told of them. The setting "Hide skills in folders named" takes the names of more folders, a single skill's too.
+- **Pi Roam's own prompt**: its words on other agents name a tool our chats don't use, so a main or thread gets ours in their place.
 
 Switching the plugin off leaves mains and threads as ordinary sessions.

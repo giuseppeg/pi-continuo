@@ -14,7 +14,7 @@ import {
 } from "@earendil-works/pi-roam/v1/testing/page";
 import { homePath, navigate, PageView, usePageView } from "@earendil-works/pi-roam/v1/web";
 import { fireEvent, waitFor } from "@testing-library/dom";
-import { DEFAULTS, Mains, type Settings, SettingsKind } from "../contract.ts";
+import { DEFAULTS, HIDDEN_SKILLS, Mains, type Settings, SettingsKind } from "../contract.ts";
 import coreWeb from "../web.tsx";
 
 const pi = ids.workspace("pi");
@@ -53,6 +53,8 @@ async function open({ address }: { address: string }) {
 				mains,
 				standIn(SettingsKind, ({ self }) => ({
 					settings: () => values.watch(self),
+					hiddenSkills: () => constant(HIDDEN_SKILLS),
+					hideSkills: async () => null,
 					set: async (fields) => {
 						values.set({ ...values.value, ...fields });
 						return values.value;
