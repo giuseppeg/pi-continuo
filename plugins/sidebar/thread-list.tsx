@@ -54,6 +54,7 @@ export type Line = {
 	readonly name: string;
 	readonly href: string;
 	readonly current: boolean;
+	readonly filtered: boolean;
 	readonly fold: { readonly open: boolean; readonly toggle: () => void } | undefined;
 	readonly end: ReactNode;
 };
@@ -78,6 +79,12 @@ export type ThreadListProps = Pick<SessionsHold, "sessions" | "projects" | "main
 	readonly corner?: ReactNode;
 	/** Draws a line's arrow, name, `end` and menu in place of the list's own. */
 	readonly lineView?: (line: Line) => ReactNode;
+	/** What stands below the threads of an open place (`session` is its main), and below a thread. */
+	readonly below?: (args: {
+		readonly place: WorkspaceId | undefined;
+		readonly session: Session | undefined;
+		readonly depth: number;
+	}) => ReactNode;
 	readonly hrefOf: (args: { readonly workspace: WorkspaceId }) => string;
 	/** A chat was pressed. Its link opens it by itself. */
 	readonly onPick?: () => void;
@@ -100,6 +107,7 @@ export function ThreadList({
 	actions,
 	corner,
 	lineView,
+	below,
 	hrefOf,
 	onPick,
 	onMake,
@@ -180,7 +188,7 @@ export function ThreadList({
 		depth,
 		heading,
 		...line
-	}: Omit<Line, "href" | "current" | "project"> & {
+	}: Omit<Line, "href" | "current" | "project" | "filtered"> & {
 		/** The place whose line it is, none for a thread's. */
 		readonly place?: WorkspaceId;
 		readonly status: Status | undefined;
@@ -219,7 +227,7 @@ export function ThreadList({
 				}}
 				style={{ paddingInlineStart: `${0.5 + depth * 0.75}rem` }}
 			>
-				{lineView?.({ ...line, project, href, current: isCurrent }) ?? (
+				{lineView?.({ ...line, project, href, current: isCurrent, filtered }) ?? (
 					<>
 						{fold === undefined ? null : (
 							<button
@@ -313,6 +321,7 @@ export function ThreadList({
 									fold: undefined,
 									end: session.status === "working" ? null : <TimeAgo at={session.row.touchedAt} />,
 								})}
+								{filtered ? null : below?.({ place: undefined, session, depth: depth + 4 })}
 							</li>
 						))}
 					</ul>
@@ -330,6 +339,7 @@ export function ThreadList({
 						{rest === undefined ? null : <Mark status={rest} />}
 					</div>
 				)}
+				{!open || filtered ? null : below?.({ place, session: main, depth: 3 })}
 			</li>
 		);
 	});
@@ -423,7 +433,7 @@ export function ThreadList({
 				))}
 			</div>
 			{pi !== undefined && groups.length === 0 ? <p className={styles.none}>{t("none")}</p> : null}
-			<ul className={styles.lines}>{groups}</ul>
+			<ul className={`${styles.lines} ${styles.groups}`}>{groups}</ul>
 		</div>
 	);
 }

@@ -59,3 +59,68 @@
 	/* biome-ignore lint/complexity/noImportantStyles: its own rules for the same are more specific, and may change. */
 	background: none !important;
 }
+
+/* A thread's arrow for its things stands before the names, which stay where they are without it. */
+.row[data-opens] {
+	margin-inline-start: calc(
+		-0.875rem -
+		var(--semantic-dimension-size-icon) -
+		var(--semantic-dimension-space-control-gap-large)
+	);
+}
+
+/* A thread with a fold has only a chevron in its button. Keep it visible even when the row isn't hovered. */
+.row[data-opens] :global([data-coding-fold]) > span:only-child {
+	display: inline-flex;
+}
+
+/* A group of things: its icon and name stand under those of the things around it. */
+.things[aria-expanded] {
+	gap: var(--semantic-dimension-space-control-gap-large);
+	color: var(--semantic-color-text-secondary);
+}
+
+/* The count reads as the times above it, which Pi Roam sets a size larger on a phone. */
+.things > span:last-of-type {
+	font: var(--semantic-typography-ui-tertiary);
+	font-variant-numeric: tabular-nums;
+}
+
+@media (width < 48rem) {
+	.things > span:last-of-type {
+		font: var(--semantic-typography-ui-secondary);
+		font-variant-numeric: tabular-nums;
+	}
+}
+
+.things > svg:first-child {
+	inline-size: var(--semantic-dimension-size-icon);
+	block-size: var(--semantic-dimension-size-icon);
+}
+
+.things[aria-expanded="false"] > svg:last-child {
+	rotate: -90deg;
+}
+
+/* There is a heading only over content. Settings alone, folded or open, need none. */
+.thingLabel {
+	display: none;
+}
+
+.thingSection:has(> ul > li > div [data-coding-thing]) > .thingLabel {
+	display: flex;
+	align-items: baseline;
+	gap: 0.5rem;
+	margin-block: 0.375rem 0.125rem;
+	margin-inline: 2.75rem 0.5rem;
+	color: var(--semantic-color-text-secondary);
+}
+
+/* The line runs through the middle of the lowercase letters, where the eye puts the middle of the word. */
+.thingLabel::after {
+	content: "";
+	flex: 1;
+	position: relative;
+	inset-block-end: calc(0.5ex - 0.5px);
+	border-block-start: 1px solid var(--semantic-color-border-secondary);
+}

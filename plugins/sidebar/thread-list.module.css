@@ -105,6 +105,11 @@
 	list-style: none;
 }
 
+/* Room where a project starts. */
+.groups > li + li {
+	margin-block-start: 0.5rem;
+}
+
 /* The buttons of a line stand beside its link, never in it. */
 .line {
 	display: flex;

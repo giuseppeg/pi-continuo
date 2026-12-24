@@ -3,6 +3,10 @@
 import assert from "node:assert/strict";
 import { afterEach, it } from "node:test";
 import { allow, constant, BACKGROUND_CONTEXT as context, epochOf, RequestInbox } from "@earendil-works/pi-roam/v1";
+import { BoardKind } from "@earendil-works/pi-roam/v1/canvas";
+import { WidgetKind } from "@earendil-works/pi-roam/v1/html-widgets";
+import { DocumentKind } from "@earendil-works/pi-roam/v1/markdown-documents";
+import { InstructionsKind } from "@earendil-works/pi-roam/v1/prompt";
 import { ReadAt } from "@earendil-works/pi-roam/v1/sessions";
 import { ids } from "@earendil-works/pi-roam/v1/testing";
 import { type PageStandIns, pageStandIns, type StandIn } from "@earendil-works/pi-roam/v1/testing/page";
@@ -115,6 +119,8 @@ it("lists main and each project with its threads, filters them, and does what it
 		facts: { touchedAt: epochOf(now - ago), summary: { answeredAt: 2 } },
 		marks: { [ReadAt.name]: unread ? 1 : 2 },
 	});
+	const doc = (name: string) => ({ thing: ids.thing(name), kind: DocumentKind.name, name });
+	const instructions = (name: string) => ({ thing: ids.thing(name), kind: InstructionsKind.name, name });
 	const many = Array.from({ length: 10 }, (_, at) => ids.workspace(`n${at}`));
 	page = await pageStandIns(
 		{
@@ -124,6 +130,7 @@ it("lists main and each project with its threads, filters them, and does what it
 				name: "Root",
 				ticks: ["rename"],
 				makes: ["pi.sessions.session", "pi.coding.project"],
+				things: [instructions("rules"), { thing: ids.thing("counter"), kind: WidgetKind.name, name: "counter" }],
 				children: [
 					session(main, "main"),
 					session(loose, "loose", { unread: true }),
@@ -133,7 +140,16 @@ it("lists main and each project with its threads, filters them, and does what it
 						kind: ids.kind("pi.coding.project"),
 						name: "web",
 						ticks: ["rename"],
-						children: [session(webMain, "main"), session(fix, "fix"), session(kid, "kid")],
+						things: [
+							doc("plan"),
+							instructions("house"),
+							{ thing: ids.thing("map"), kind: BoardKind.name, name: "map" },
+						],
+						children: [
+							{ ...session(webMain, "main"), things: [doc("notes")] },
+							{ ...session(fix, "fix"), things: [doc("draft"), instructions("fix instructions")] },
+							session(kid, "kid"),
+						],
 					},
 					{
 						workspace: api,
@@ -146,8 +162,13 @@ it("lists main and each project with its threads, filters them, and does what it
 			},
 			selections: [{ selection: Sessions, workspace: pi, rows: [main, webMain, kid, fix, loose, old, ...many] }],
 			serve: [people, mains, inbox],
+			kinds: [BoardKind, DocumentKind, InstructionsKind, WidgetKind],
 			builtIns: [
 				"things",
+				"canvas",
+				"html-widgets",
+				"markdown-documents",
+				"prompt",
 				"transcript",
 				"mentions",
 				"preferences",
@@ -166,6 +187,59 @@ it("lists main and each project with its threads, filters them, and does what it
 	const few = ["n8 done", "n9 done", ...many.slice(0, 6).map((each) => `${each} idle`)];
 	const all = ["main: idle", "loose done", "api:", ...few, "Show all 10", "web: idle", "kid working", "fix needs"];
 	await waitFor(() => assert.deepEqual(lines(), all));
+
+	// The layers button says which things show: those with a view of their own, then all of them, then none.
+	const things = () =>
+		[
+			...document.querySelectorAll(
+				"[data-continuo-threads] [data-coding-thing] [data-coding-row-name], [data-continuo-things]",
+			),
+		].map((each) => each.textContent);
+	const layers = "[data-coding-things-switch]";
+	await waitFor(() => assert.deepEqual(things(), ["counter", "notes", "map", "plan"]));
+	const fixFold = '[data-continuo-threads] [data-coding-fold="fix"]';
+	const kidFold = '[data-continuo-threads] [data-coding-fold="kid"]';
+	await waitFor(() => assert.ok(document.querySelector(fixFold)));
+	assert.ok(!document.querySelector(kidFold), "an empty thread has no arrow in Content");
+	press(fixFold);
+	await waitFor(() => assert.deepEqual(things(), ["counter", "draft", "notes", "map", "plan"]));
+	press(fixFold);
+	press(layers);
+	await waitFor(() =>
+		assert.deepEqual(things(), [
+			"counter",
+			"Settings and more1",
+			"Settings and more2",
+			"notes",
+			"map",
+			"plan",
+			"Settings and more3",
+		]),
+	);
+	press('[data-continuo-things="web:other"]');
+	await waitFor(() => assert.deepEqual(things().slice(-2), ["house", "Inherited2"]));
+	press('[data-continuo-things="web:inherited"]');
+	await waitFor(() => assert.deepEqual(things().slice(-3), ["Inherited2", "rules", "counter"]));
+	// A thread's arrow opens its own, in the thread.
+	press(fixFold);
+	await waitFor(() => assert.ok(things().includes("fix instructions")));
+	assert.match(
+		document.querySelector<HTMLAnchorElement>('[data-continuo-threads] [data-coding-thing="draft"]')!.pathname,
+		/\/fix\/.*~thing\/draft$/,
+	);
+	assert.ok(!document.querySelector(kidFold), "an empty thread has no arrow in All either");
+	// Searching while a thread's things are open still shows threads only.
+	const search = document.querySelector<HTMLInputElement>("[data-continuo-threads] input")!;
+	fireEvent.change(search, { target: { value: "fix" } });
+	await waitFor(() => {
+		assert.deepEqual(things(), []);
+		assert.ok(!document.querySelector('[data-continuo-threads] [data-coding-fold="fix"]'));
+	});
+	fireEvent.change(search, { target: { value: "" } });
+	await waitFor(() => assert.ok(things().includes("draft")));
+	press(layers);
+	await waitFor(() => assert.deepEqual(things(), []));
+	assert.ok(!document.querySelector('[data-continuo-threads] [data-coding-fold="fix"]'), "a thread has no arrow");
 
 	// A place shows eight threads until asked for all.
 	press("[data-continuo-all]");

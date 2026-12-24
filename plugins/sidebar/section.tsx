@@ -20,6 +20,7 @@ import { messages } from "./messages.ts";
 import { Mode } from "./mode.ts";
 import { ThreadsPopup } from "./popup.tsx";
 import styles from "./sidebar.module.css";
+import { Things, useLevelThings } from "./things.tsx";
 import { type Line, NO_FILTER, type ThreadListProps } from "./thread-list.tsx";
 import { Threads, useThreadActions } from "./threads.tsx";
 
@@ -173,22 +174,67 @@ function Collapsed({ toggle, onNeeds }: { toggle: ReactNode; onNeeds: (() => voi
 	);
 }
 
-/** A project's line has the project's menu, any other its chat's. */
+/** A project's line has the project's menu, any other its chat's. The things of both stand below. */
 function List({ root, model, ...list }: SectionProps & Pick<ThreadListProps, "corner" | "filter" | "onFilter">) {
+	const { t } = useMessages(messages);
 	const level = model.source.useLevel(root, model.rootPath);
 	const places = level.kind === "ready" ? model.level(level.value).places : [];
 	return (
 		<Threads
 			{...list}
+			below={({ place, session, depth }) => {
+				if (model.thingsShown === "none") {
+					return null;
+				}
+				if (place === undefined) {
+					return session && <ThreadThings depth={depth} model={model} session={session} />;
+				}
+				const path = place === root ? model.rootPath : places.find(({ workspace }) => workspace === place)?.path;
+				return (
+					<div className={styles.thingSection}>
+						<div className={styles.thingLabel}>{t("things")}</div>
+						{session && <SessionThings depth={depth} inMain model={model} session={session} />}
+						{path && <Things depth={depth} model={model} of="place" path={path} />}
+					</div>
+				);
+			}}
 			lineView={(line) => {
 				const row =
 					line.project !== undefined
 						? places.find(({ workspace }) => workspace === line.project)
 						: line.session && railRowOf({ session: line.session, name: line.name });
-				return row === undefined ? undefined : <Row line={line} model={model} row={row} />;
+				if (row === undefined) {
+					return undefined;
+				}
+				return !line.filtered && line.fold === undefined && model.thingsShown !== "none" ? (
+					<ThreadRow line={line} model={model} row={row} />
+				) : (
+					<Row line={line} model={model} row={row} />
+				);
 			}}
 		/>
 	);
+}
+
+/** A thread's things, once its arrow opened them. */
+function ThreadThings(props: { readonly model: RailModel; readonly session: Session; readonly depth: number }) {
+	const opening = props.model.state.useOpening(props.session.row.row);
+	return opening === "folded" ? null : <SessionThings {...props} />;
+}
+
+function SessionThings({
+	session: {
+		row: { parent, row },
+	},
+	...props
+}: {
+	readonly model: RailModel;
+	readonly session: Session;
+	readonly depth: number;
+	readonly inMain?: boolean;
+}) {
+	const path = useMemo(() => [parent, row], [parent, row]);
+	return <Things {...props} of="session" path={path} />;
 }
 
 /** A session's row, as Pi Roam makes one for a session it lists outside its place. */
@@ -205,6 +251,18 @@ function railRowOf({ session: { row }, name }: { session: Session; name: string 
 	};
 }
 
+/** Give a thread an arrow only when there is something the current mode can show under it. */
+function ThreadRow({ line, model, row }: { readonly line: Line; readonly model: RailModel; readonly row: RailRow }) {
+	const parent = row.path.at(-2)!;
+	const path = useMemo(() => [parent, row.workspace], [parent, row.workspace]);
+	const things = useLevelThings({ model, path, of: "session" });
+	const opens =
+		things.kind === "ready" &&
+		(things.content.length > 0 ||
+			(model.thingsShown === "all" && things.here.length + things.aboveCount + things.hidden.length > 0));
+	return <Row line={line} model={model} opens={opens} row={row} />;
+}
+
 /** What a line says at its end. */
 const End = createContext<ReactNode>(null);
 
@@ -215,11 +273,13 @@ function LineEnd() {
 function Row({
 	row,
 	model,
+	opens = false,
 	line: { href, current, fold, end },
 }: {
 	readonly row: RailRow;
 	readonly model: RailModel;
 	readonly line: Line;
+	readonly opens?: boolean;
 }) {
 	const open = fold?.open;
 	const toggle = fold?.toggle;
@@ -227,19 +287,22 @@ function Row({
 		(): RailModel => ({
 			...model,
 			look: () => ({
-				lead: open === undefined ? "none" : "fold",
+				lead: open !== undefined ? "fold" : opens ? "disclosure" : "none",
 				icon: { kind: "kind", component: open ? KeyboardArrowDownIcon : ChevronRightIcon },
 				line: LineEnd,
 				mark: undefined,
 			}),
 			linkOf: () => href,
-			state: { useOpening: () => (open ? "person" : "folded"), useSelected: () => current },
-			toggle: () => toggle?.(),
+			state: {
+				useOpening: open === undefined ? model.state.useOpening : () => (open ? "person" : "folded"),
+				useSelected: () => current,
+			},
+			toggle: toggle ?? model.toggle,
 		}),
-		[model, open, toggle, href, current],
+		[model, open, toggle, opens, href, current],
 	);
 	return (
-		<div className={styles.row}>
+		<div className={styles.row} data-opens={opens ? "" : undefined}>
 			<End value={end}>
 				<RailRowView model={ours} row={row} />
 			</End>

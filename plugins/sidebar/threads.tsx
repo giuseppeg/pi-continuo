@@ -30,7 +30,7 @@ import { ThreadList, type ThreadListProps } from "./thread-list.tsx";
 const NOTHING = [] as const;
 const MAKES = ["makes"] as const;
 
-export function Threads(on: Pick<ThreadListProps, "onPick" | "lineView" | "corner" | "filter" | "onFilter">) {
+export function Threads(on: Pick<ThreadListProps, "onPick" | "lineView" | "below" | "corner" | "filter" | "onFilter">) {
 	const { onPick } = on;
 	const links = useLinks();
 	const all = useSessions();

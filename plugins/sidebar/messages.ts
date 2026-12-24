@@ -32,6 +32,11 @@ export const messages = sidebarPlugin.messages({
 		fold: (name: string) => `Threads of ${name}`,
 		showAll: (count: number) => `Show all ${count}`,
 		showLess: "Show less",
+		things: "Things",
+		settings: "Settings and more",
+		mainSettings: "Main chat settings and more",
+		inherited: "Inherited",
+		disabled: "Disabled",
 		stop: (name: string) => `Stop ${name} and its threads`,
 	},
 });
