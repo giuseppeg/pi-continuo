@@ -34,7 +34,8 @@ const CONVERT_MS = 2000;
 const WINDOW = 16_000;
 /** A page read again within 15 minutes, as for the next window or after a reset, is not fetched again. */
 const CACHE_MS = 15 * 60 * 1000;
-const CACHE_ENTRIES = 32;
+/** The characters kept over all pages, so a few big ones don't fill the memory. */
+const CACHE_CHARS = 2 * MAX_BYTES;
 
 /**
  * Loopback, private, link-local (cloud metadata), shared, benchmark, multicast and reserved ranges.
@@ -54,13 +55,14 @@ for (const [prefix, bits] of [
 	["224.0.0.0", 3],
 ] as const) {
 	PRIVATE.addSubnet(prefix, bits, "ipv4");
+	// The same address as an IPv6-only network writes it. A public one is reached that way there.
+	PRIVATE.addSubnet(`64:ff9b::${prefix}`, 96 + bits, "ipv6");
 }
 for (const [prefix, bits] of [
 	["::", 127],
 	["fc00::", 7],
 	["fe80::", 10],
 	["ff00::", 8],
-	["64:ff9b::", 96],
 ] as const) {
 	PRIVATE.addSubnet(prefix, bits, "ipv6");
 }
@@ -92,7 +94,7 @@ function pinned(...[hostname, options, callback]: Parameters<LookupFunction>): v
  */
 export function webFetch({ local = false }: { local?: boolean } = {}): Extension {
 	/** Pages fetched lately, by URL, oldest first. */
-	const cache = new Map<string, { at: number; url: string; type: string; text: string }>();
+	const cache = new Map<string, { at: number; url: string; type: string; text: string; isEmpty: boolean }>();
 
 	return defineExtension({
 		name: webFetchPlugin.id("tool"),
@@ -201,13 +203,17 @@ export function webFetch({ local = false }: { local?: boolean } = {}): Extension
 						// Read up to the limit after decompression, so a small compressed bomb stops too.
 						const chunks: Buffer[] = [];
 						let bytes = 0;
-						for await (const chunk of response.body) {
-							bytes += (chunk as Buffer).length;
-							if (bytes > MAX_BYTES) {
-								response.body.destroy();
-								throw new Error(`Bigger than ${MAX_BYTES / 1024 / 1024} MB.`);
+						try {
+							for await (const chunk of response.body) {
+								bytes += (chunk as Buffer).length;
+								if (bytes > MAX_BYTES) {
+									throw new Error(`Bigger than ${MAX_BYTES / 1024 / 1024} MB.`);
+								}
+								chunks.push(chunk as Buffer);
 							}
-							chunks.push(chunk as Buffer);
+						} catch (error) {
+							// Says whether it was the time limit or a stop.
+							throw signal.aborted ? signal.reason : error;
 						}
 						const body = Buffer.concat(chunks);
 						const head = body.subarray(0, 1024).toString("latin1");
@@ -233,12 +239,13 @@ export function webFetch({ local = false }: { local?: boolean } = {}): Extension
 						}
 						const decoded = decoder.decode(body);
 						let text = decoded;
+						let isEmpty = decoded.trim() === "";
 						if (html) {
 							// Through node:vm for its time limit alone, which stops a pattern in the middle too. It runs no code of
 							// the page.
 							try {
 								const convert = () => markdown({ html: decoded, base: target });
-								text = runInNewContext("convert()", { convert }, { timeout: CONVERT_MS });
+								({ text, isEmpty } = runInNewContext("convert()", { convert }, { timeout: CONVERT_MS }));
 							} catch (error) {
 								if ((error as NodeJS.ErrnoException).code === "ERR_SCRIPT_EXECUTION_TIMEOUT") {
 									throw new Error("The page takes too long to turn into text.");
@@ -255,11 +262,17 @@ export function webFetch({ local = false }: { local?: boolean } = {}): Extension
 							url: target.href,
 							type: mime || (html ? "text/html" : "text/plain"),
 							text,
+							isEmpty,
 						};
 						cache.delete(key);
 						cache.set(key, page);
-						if (cache.size > CACHE_ENTRIES) {
-							cache.delete(cache.keys().next().value!);
+						// The newest stay, as many as fit.
+						let kept = 0;
+						for (const [each, { at, text }] of [...cache].reverse()) {
+							kept += text.length;
+							if (kept > CACHE_CHARS || Date.now() - at > CACHE_MS) {
+								cache.delete(each);
+							}
 						}
 					}
 
@@ -267,18 +280,19 @@ export function webFetch({ local = false }: { local?: boolean } = {}): Extension
 					 * A window of the text, never ending inside a surrogate pair, framed so the page can't close the frame.
 					 * The model sees where it is and how to read on.
 					 */
-					let end = Math.min(offset + WINDOW, page.text.length);
+					const start = Math.min(offset, page.text.length);
+					let end = Math.min(start + WINDOW, page.text.length);
 					if (end < page.text.length && /[\ud800-\udbff]/.test(page.text[end - 1])) {
 						end--;
 					}
-					const part = page.text.slice(offset, end).replace(/<(\/page)/gi, "<\\$1");
+					const part = page.text.slice(start, end).replace(/<(\/page)/gi, "<\\$1");
 					const where =
 						end < page.text.length
-							? `Characters ${offset}-${end} of ${page.text.length}. Call again with offset ${end} for more.`
+							? `Characters ${start}-${end} of ${page.text.length}. Call again with offset ${end} for more.`
 							: offset > 0
-								? `Characters ${offset}-${end} of ${page.text.length}, the end.`
+								? `Characters ${start}-${end} of ${page.text.length}, the end.`
 								: "";
-					const empty = page.text.trim() === "" ? "The page has no text. It may need JavaScript to render." : "";
+					const empty = page.isEmpty ? "The page has no text. It may need JavaScript to render." : "";
 					return {
 						output: [
 							{
@@ -314,6 +328,8 @@ function get({ url, signal, local }: { url: URL; signal: AbortSignal; local: boo
 				url,
 				{
 					...(local ? {} : { lookup: pinned }),
+					// Node's shared agent may send all through a proxy, which would skip the check of the address.
+					agent: false,
 					signal,
 					headers: {
 						"user-agent": "pi-continuo (web_fetch)",
@@ -344,7 +360,7 @@ function get({ url, signal, local }: { url: URL; signal: AbortSignal; local: boo
 					resolve({ status: incoming.statusCode ?? 0, headers, body });
 				},
 			);
-			outgoing.on("error", reject);
+			outgoing.on("error", (error) => reject(signal.aborted ? signal.reason : error));
 			outgoing.end();
 		},
 	);
@@ -352,50 +368,52 @@ function get({ url, signal, local }: { url: URL; signal: AbortSignal; local: boo
 
 // ---------------------------------------------------------------------------------------- 3. HTML as markdown
 
-/** Whole elements with nothing to read: code, styles, media and the page's chrome. */
+/**
+ * Whole elements with nothing to read: code, styles, media and the page's chrome. A form stays, as some sites wrap the
+ * whole page in one, and so does an aside, which docs use for their warnings.
+ */
 const CHROME =
-	/<(script|style|noscript|template|svg|canvas|iframe|head|nav|aside|footer|form|button|select)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
-const ENTITIES: Record<string, string> = {
-	amp: "&",
-	lt: "<",
-	gt: ">",
-	quot: '"',
-	apos: "'",
-	nbsp: " ",
-	mdash: "—",
-	ndash: "–",
-	hellip: "…",
-	lsquo: "‘",
-	rsquo: "’",
-	ldquo: "“",
-	rdquo: "”",
-	copy: "©",
-	reg: "®",
-	trade: "™",
-	middot: "·",
-	bull: "•",
-	times: "×",
-	rarr: "→",
-	larr: "←",
-};
-/** HTML of 2 MB or more is cut first. */
-const MAX_HTML = 2_000_000;
-
+	/<(script|style|noscript|template|svg|canvas|iframe|head|nav|footer|button|select)(?=[\s/>])[^>]*>[\s\S]*?<\/\1\s*>/gi;
+/** A tag whose quoted attributes may hold a `>`. */
+const TAG = /<[a-z](?:[^<>=]|=(?!\s*["'])|=\s*(?:"[^"]*"|'[^']*'))*>/gi;
+/** The named characters 160 to 255, in their order. */
+const LATIN =
+	"nbsp iexcl cent pound curren yen brvbar sect uml copy ordf laquo not shy reg macr deg plusmn sup2 sup3 acute micro para middot cedil sup1 ordm raquo frac14 frac12 frac34 iquest Agrave Aacute Acirc Atilde Auml Aring AElig Ccedil Egrave Eacute Ecirc Euml Igrave Iacute Icirc Iuml ETH Ntilde Ograve Oacute Ocirc Otilde Ouml times Oslash Ugrave Uacute Ucirc Uuml Yacute THORN szlig agrave aacute acirc atilde auml aring aelig ccedil egrave eacute ecirc euml igrave iacute icirc iuml eth ntilde ograve oacute ocirc otilde ouml divide oslash ugrave uacute ucirc uuml yacute thorn yuml";
+const ENTITIES = new Map<string, string>([
+	...LATIN.split(" ").map((name, at) => [name, String.fromCharCode(160 + at)] as const),
+	...Object.entries({
+		amp: "&",
+		lt: "<",
+		gt: ">",
+		quot: '"',
+		apos: "'",
+		nbsp: " ",
+		mdash: "—",
+		ndash: "–",
+		hellip: "…",
+		lsquo: "‘",
+		rsquo: "’",
+		ldquo: "“",
+		rdquo: "”",
+		trade: "™",
+		bull: "•",
+		rarr: "→",
+		larr: "←",
+		euro: "€",
+	}),
+]);
 /**
  * Markdown of the page's main part: <main>, else <article>, else <body>, less its chrome, under its title and
  * description. Headings, links made absolute, lists, code, emphasis and tables. No boilerplate scoring: the model
- * skips what is left of a menu.
+ * skips what is left of a menu. `isEmpty`: it has no text beyond its title and description.
  */
-function markdown({ html, base }: { html: string; base: URL }): string {
+function markdown({ html, base }: { html: string; base: URL }): { text: string; isEmpty: boolean } {
 	// No NUL gets in, here or in decode: it marks the places of the code blocks kept aside below.
-	const source = html
-		.slice(0, MAX_HTML)
-		.replaceAll("\0", "")
-		.replace(/<!--[\s\S]*?-->/g, "");
+	const source = html.replaceAll("\0", "").replace(/<!--[\s\S]*?-->/g, "");
 	function decode(text: string): string {
 		return text.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (all, name: string) => {
 			if (name[0] !== "#") {
-				return ENTITIES[name.toLowerCase()] ?? all;
+				return ENTITIES.get(name) ?? ENTITIES.get(name.toLowerCase()) ?? all;
 			}
 			const code = Number(name[1].toLowerCase() === "x" ? `0x${name.slice(2)}` : name.slice(1));
 			// No character, as a browser shows it.
@@ -425,17 +443,21 @@ function markdown({ html, base }: { html: string; base: URL }): string {
 	const blocks: string[] = [];
 	const text = main
 		.replace(CHROME, "")
+		// From here on a `>` ends its tag.
+		.replace(TAG, (tag) => `${tag.slice(0, -1).replaceAll(">", "&gt;")}>`)
 		.replace(/<pre\b[^>]*>([\s\S]*?)<\/pre>/gi, (_, inner: string) => {
-			blocks.push(decode(strip(inner)).replace(/^\n+|\s+$/g, ""));
+			// Some sites end a line of code with a <br>, put each in its own <div>, or both, without a line break.
+			const lines = inner.replace(/(?:<br\s*\/?>)?<\/div>\n?(?=\s*<div\b)|<br\s*\/?>\n?/gi, "\n");
+			blocks.push(decode(strip(lines)).replace(/^\n+|\s+$/g, ""));
 			return `\n\n\u0000${blocks.length - 1}\u0000\n\n`;
 		})
 		.replace(
 			/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi,
 			(_, level, inner) => `\n\n${"#".repeat(level)} ${strip(inner).trim()}\n\n`,
 		)
-		.replace(/<a\b[^>]*?href\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>([\s\S]*?)<\/a>/gi, (_, double, single, inner) => {
+		.replace(/<a\b[^>]*?[\s"']href\s*=\s*("[^"]*"|'[^']*'|[^\s"'>]+)[^>]*>([\s\S]*?)<\/a>/gi, (_, value, inner) => {
 			const label = strip(inner).trim();
-			const href = decode(double ?? single);
+			const href = decode(value.replace(/^["']|["']$/g, ""));
 			if (label === "" || href.startsWith("#") || href.startsWith("javascript:") || !URL.canParse(href, base)) {
 				return label;
 			}
@@ -475,5 +497,5 @@ function markdown({ html, base }: { html: string; base: URL }): string {
 		...(title === "" || /^#{1,6} (.*)$/m.exec(body)?.[1] === title ? [] : [`# ${title}`]),
 		...(description === "" ? [] : [`> ${description}`]),
 	];
-	return [...top, body].join("\n\n");
+	return { text: [...top, body].join("\n\n"), isEmpty: body === "" };
 }
