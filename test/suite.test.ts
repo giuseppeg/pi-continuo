@@ -18,6 +18,7 @@ const NAMES = [
 	"continuo.sidebar",
 	"continuo.tour",
 	"continuo.ui",
+	"continuo.web-fetch",
 ];
 
 it("loads, builds its pages, and switches off and on without a restart", { timeout: 90_000 }, async () => {

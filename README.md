@@ -46,11 +46,12 @@ To follow another branch, add it to the end when you install: `git:github.com/gi
 - **Sidebar**: mains and threads by project, with search and filters. It shows which thread needs you.
 - **Answer formats**: auto, standard or digest, which gives the short answer first and folds the details below.
 - **Comments**: select words in an answer and comment on them. Comments wait in the message field, so you can send several at once.
+- **Web pages**: a tool for agents that reads a public page as text, with any model.
 - **Chime**: a sound when a chat needs you, fails or is done.
 - **Tour**: a one-minute practice round for newcomers. "How continuo works" in the command menu opens it again.
 - **Look**: a color per project and small style changes to the page.
 
-Each folder in `plugins/` is one plugin, with a README that says more. All the others need `plugins/core`, and the picker needs `plugins/presets` too.
+Each folder in `plugins/` is one plugin, with a README that says more. All the others but `plugins/web-fetch` need `plugins/core`, and the picker needs `plugins/presets` too.
 
 ## Limits
 

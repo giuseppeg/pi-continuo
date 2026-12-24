@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "continuo.web-fetch",
+	"version": "0.1.0",
+	"title": "continuo web fetch",
+	"description": "A tool for every agent that reads one public web page as text."
+}
