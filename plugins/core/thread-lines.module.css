@@ -36,3 +36,11 @@ button.name:hover {
 	font: var(--semantic-typography-ui-primary);
 	overflow-wrap: anywhere;
 }
+
+/* As wide as the icons of the other lines, so the names line up. */
+.sign {
+	flex-shrink: 0;
+	inline-size: 1rem;
+	line-height: 1;
+	text-align: center;
+}

@@ -65,7 +65,7 @@ it("draws what goes between chats, each name opening its chat", { skip: NO_BROWS
 
 		const lines = `[...document.querySelectorAll('[data-continuo-event] summary')].map((line) => line.innerText.replace(/\\s+/g, " ").trim())`;
 		const has = (line: string) => browser.wait(`${lines}.some((line) => line.startsWith(${JSON.stringify(line)}))`);
-		await has("dig started Dig it.");
+		await has("⎇ dig started Dig it.");
 		await has("to dig");
 		await has("from dig Which spade?");
 		await has("dig done Dug.");

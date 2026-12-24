@@ -1,0 +1,104 @@
+/* The bubble around a message of a subagent becomes a line: sender, text, arrow. Its children are Pi Roam's, but for the
+   sender and the arrow, which are ours: without them all stays a bubble. */
+:global([data-transcript-user]) > :has(> .head) {
+	position: relative;
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	inline-size: 100%;
+	max-inline-size: 100%;
+	padding: 0;
+	background: none;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+:global([data-transcript-user]) > :has(> .head[data-continuo-said="open"]) {
+	flex-wrap: wrap;
+	color: var(--semantic-color-text-primary);
+}
+
+.head {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	color: var(--semantic-color-text-secondary);
+}
+
+.head > svg,
+.toggle > svg {
+	flex-shrink: 0;
+	inline-size: 1rem;
+	block-size: 1rem;
+}
+
+/* The name is over the arrow's button, which covers the line. */
+.head > button {
+	position: relative;
+	z-index: 1;
+}
+
+.toggle {
+	display: flex;
+	flex-shrink: 0;
+	order: 1;
+	border: 0;
+	background: none;
+	padding: 0;
+	color: var(--semantic-color-text-secondary);
+	cursor: pointer;
+}
+
+.toggle::after {
+	content: "";
+	position: absolute;
+	inset: 0 0 auto;
+	block-size: 1.5rem;
+}
+
+.toggle > svg {
+	transition: rotate 0.15s;
+}
+
+.toggle[aria-expanded="true"] > svg {
+	rotate: 90deg;
+}
+
+/* What the other lines don't have: the time, a queued one's note, and Show more, as the arrow does that. */
+.head ~ :has(> time, > :global([data-transcript-note]), > button[aria-controls]) {
+	display: none;
+}
+
+/* Closed, the text's first line. Pi Roam cuts a long text at a few lines, by a rule these must outweigh. */
+:global([data-transcript-user]) .head[data-continuo-said="closed"] ~ :not(.toggle) {
+	min-inline-size: 0;
+	max-block-size: 1lh;
+	overflow: hidden;
+	mask: none;
+}
+
+.head[data-continuo-said="closed"] ~ :has(img) {
+	display: none;
+}
+
+.head[data-continuo-said="closed"] ~ :not(.toggle) * {
+	color: inherit;
+	font: inherit;
+}
+
+.head[data-continuo-said="closed"] ~ :not(.toggle) :is(p, h1, h2, h3, h4, h5, h6, li) {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Open, all of it. */
+:global([data-transcript-user]) .head[data-continuo-said="open"] ~ :not(.toggle) {
+	order: 2;
+	flex-basis: 100%;
+	max-block-size: none;
+	font: var(--semantic-typography-ui-primary);
+	mask: none;
+}

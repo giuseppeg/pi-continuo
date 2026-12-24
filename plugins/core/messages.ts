@@ -39,6 +39,12 @@ export const messages = corePlugin.messages({
 		messageFrom: "from",
 		messageTo: "to",
 		threadStarted: "started",
+		subagentDone: "done",
+		failed: "failed",
+		stopped: "stopped",
+		wholeMessage: (name: string) => `Whole message from ${name}`,
+		agent: "Agent",
+		someone: "Someone",
 		messageCut: "Open the chat to read the message: the script it was sent from kept only its start.",
 		threadsCall: (action: string, name: string) =>
 			action === "new"

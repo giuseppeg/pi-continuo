@@ -5,7 +5,6 @@ import { Markdown } from "@earendil-works/elanor-markdown/react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { inputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import {
-	CallSplitIcon,
 	ChatBubbleIcon,
 	SubdirectoryArrowRightIcon,
 	useHeld,
@@ -59,10 +58,19 @@ function SentLine({ call }: { call: ItemCall }) {
 					<Preview text={message} />
 				</>
 			}
-			icon={isNew ? CallSplitIcon : SubdirectoryArrowRightIcon}
+			icon={isNew ? ThreadSign : SubdirectoryArrowRightIcon}
 		>
 			<Text text={message || t("messageCut")} />
 		</EventLine>
+	);
+}
+
+/** The sign threads have everywhere, as in the title bar. */
+function ThreadSign() {
+	return (
+		<span aria-hidden className={styles.sign}>
+			⎇
+		</span>
 	);
 }
 

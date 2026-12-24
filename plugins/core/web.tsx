@@ -1,6 +1,14 @@
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
-import { command, ForumIcon, pageHold, requestForm, thingPage } from "@earendil-works/pi-roam/v1/web";
-import { composerPart, entryRenderer, toolCard } from "@earendil-works/pi-roam/v1/web/transcript";
+import {
+	Components,
+	command,
+	componentOf,
+	ForumIcon,
+	pageHold,
+	requestForm,
+	thingPage,
+} from "@earendil-works/pi-roam/v1/web";
+import { composerPart, entryRenderer, SenderLine, toolCard } from "@earendil-works/pi-roam/v1/web/transcript";
 import { PicksPart } from "./composer-picks.tsx";
 import { TrayPart } from "./composer-tray.tsx";
 import { SettingsKind } from "./contract.ts";
@@ -11,6 +19,7 @@ import { Asked, Ended, Launched, Reported, Told } from "./own.ts";
 import { corePlugin } from "./plugin.ts";
 import { Questions } from "./questions.ts";
 import { QuestionsForm } from "./questions.tsx";
+import { Sender } from "./sender-line.tsx";
 import { SentPictures } from "./sent-pictures.tsx";
 import { SETTINGS_READ, SettingsPart } from "./settings.tsx";
 import { MessageLine, ReportedLine, threadsCard } from "./thread-lines.tsx";
@@ -31,6 +40,7 @@ export default defineFacet((_host, self) => {
 	composerPart(self, { slot: "below", part: corePlugin.id("picks"), component: PicksPart });
 	composerPart(self, { slot: "below", part: corePlugin.id("tray"), component: TrayPart });
 	composerPart(self, { slot: "footer", part: corePlugin.id("jobs"), component: JobsCount });
+	self.contribute(Components, [componentOf(SenderLine, Sender, { replaces: true })]);
 	entryRenderer(self, Asked, MessageLine);
 	entryRenderer(self, Told, MessageLine);
 	entryRenderer(self, Reported, ReportedLine);
