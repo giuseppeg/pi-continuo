@@ -4,6 +4,7 @@
 
 import { IconButton } from "@earendil-works/elanor-react";
 import {
+	ChevronRightIcon,
 	ErrorLine,
 	Popover,
 	StopCircleIcon,
@@ -61,9 +62,9 @@ export function JobsCount() {
 	);
 }
 
-/** The list. The one that runs alone opens at once, and the open one stays after its end, until another is opened. */
+/** The list. All start closed, and the open one stays after its end, until another is opened. */
 function JobsList({ jobs }: { jobs: readonly JobRow[] }) {
-	const [open, setOpen] = useState(jobs.length === 1 ? jobs[0] : undefined);
+	const [open, setOpen] = useState<JobRow>();
 	const isOpen = (job: JobRow) => job.session === open?.session && job.id === open.id;
 	const shown = open === undefined || jobs.some(isOpen) ? jobs : [...jobs, open];
 	return (
@@ -111,14 +112,17 @@ function JobItem({
 						{isRunning && <Elapsed from={started} />}
 					</span>
 					{description !== "" && <span className={styles.description}>{description}</span>}
-					<code className={styles.command} title={command}>
-						{command}
-					</code>
+					<span className={styles.command}>
+						<TerminalIcon aria-hidden />
+						<code title={command}>{command}</code>
+						<ChevronRightIcon aria-hidden />
+					</span>
 				</button>
 				{stop !== undefined && (
 					<IconButton
 						aria-label={t("stopJob", id)}
 						data-continuo-job-stop=""
+						density="compact"
 						disabled={action.pending}
 						hierarchy="tertiary"
 						onClick={() => void action.run((ctx) => stop.abort({}, ctx))}
@@ -129,7 +133,11 @@ function JobItem({
 				)}
 			</div>
 			<ErrorLine text={action.error} />
-			{isOpen && <Output id={id} session={session} />}
+			{isOpen && (
+				<div className={styles.below}>
+					<Output id={id} session={session} />
+				</div>
+			)}
 		</li>
 	);
 }
