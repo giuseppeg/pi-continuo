@@ -20,6 +20,8 @@ import {
 	HIDDEN_SKILLS,
 	HiddenSkills,
 	Jobs,
+	Limit,
+	MAX_SUBAGENTS,
 	Mains,
 	Sessions,
 	Settings,
@@ -51,6 +53,11 @@ const Hidden = corePlugin.thingValue(SettingsKind, "hidden-skills", {
 	schema: HiddenSkills,
 	empty: HIDDEN_SKILLS,
 });
+const MaxSubagents = corePlugin.thingValue(SettingsKind, "max-subagents", {
+	version: 1,
+	schema: Limit,
+	empty: MAX_SUBAGENTS,
+});
 
 /** How often work asked of an archived thread is looked for. */
 const EVERY = 60_000;
@@ -68,10 +75,11 @@ export default defineFacet((host, self) => {
 	serveRequestTypes(self, [Questions]);
 	host.serve(ChatModels, { compose: (table) => table[0]?.value });
 	thingServer(host, SettingsKind, {
-		values: [Values, Hidden],
+		values: [Values, Hidden, MaxSubagents],
 		implement: ({ thing, self }) => {
 			const values = Values.at(self, thing);
 			const hidden = Hidden.at(self, thing);
+			const maxSubagents = MaxSubagents.at(self, thing);
 			return {
 				settings: () => values.value,
 				set: async (fields, ctx) => {
@@ -81,6 +89,11 @@ export default defineFacet((host, self) => {
 				hiddenSkills: () => hidden.value,
 				hideSkills: async ({ names }, ctx) => {
 					await hidden.update(() => names, ctx);
+					return null;
+				},
+				maxSubagents: () => maxSubagents.value,
+				limitSubagents: async ({ max }, ctx) => {
+					await maxSubagents.update(() => max, ctx);
 					return null;
 				},
 			};

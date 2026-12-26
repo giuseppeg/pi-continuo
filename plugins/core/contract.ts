@@ -85,6 +85,9 @@ export const DEFAULTS: Settings = {
 	policy: "family",
 };
 
+/** The subagents one chat may have at work at once, unless the settings say otherwise. */
+export const MAX_SUBAGENTS = 5;
+
 /** The names of skill folders our chats aren't told of. */
 export const HiddenSkills = arr(str({ min: 1, max: 200 }), { max: 200 });
 
@@ -118,13 +121,22 @@ const SettingsKindV1 = corePlugin.thing("settings", {
 	},
 });
 /** Version 2 adds the hidden skills. */
-export const SettingsKind = SettingsKindV1.evolve((edit) =>
+const SettingsKindV2 = SettingsKindV1.evolve((edit) =>
 	edit
 		.addState("hiddenSkills", HiddenSkills)
 		.addMethod("hideSkills", obj({ names: HiddenSkills }), nul())
 		.changeTick("read", { gives: ["settings", "hiddenSkills"] })
 		.changeTick("use", { gives: ["settings", "hiddenSkills"] })
 		.changeTick("edit", { gives: ["read", "set", "hideSkills"] }),
+);
+/** Version 3 adds how many subagents one chat may have at work at once. */
+export const SettingsKind = SettingsKindV2.evolve((edit) =>
+	edit
+		.addState("maxSubagents", Limit)
+		.addMethod("limitSubagents", obj({ max: Limit }), nul())
+		.changeTick("read", { gives: ["settings", "hiddenSkills", "maxSubagents"] })
+		.changeTick("use", { gives: ["settings", "hiddenSkills", "maxSubagents"] })
+		.changeTick("edit", { gives: ["read", "set", "hideSkills", "limitSubagents"] }),
 );
 
 /** What a session is to us: a main or a thread. Any other session is `null` and gets nothing of ours. */

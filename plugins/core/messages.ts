@@ -62,6 +62,7 @@ export const messages = corePlugin.messages({
 		maxDepth: "How deep threads may start threads",
 		maxThreads: "Unfinished threads one thread may have",
 		maxMain: "Unfinished threads main may have",
+		maxSubagents: "Subagents one chat may have at work at once",
 		limitNote: "Leave a limit empty for none.",
 		hiddenSkills: "Hide skills in folders named",
 		hiddenSkillsNote:

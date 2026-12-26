@@ -55,6 +55,8 @@ async function open({ address }: { address: string }) {
 					settings: () => values.watch(self),
 					hiddenSkills: () => constant(HIDDEN_SKILLS),
 					hideSkills: async () => null,
+					maxSubagents: () => constant(5),
+					limitSubagents: async () => null,
 					set: async (fields) => {
 						values.set({ ...values.value, ...fields });
 						return values.value;

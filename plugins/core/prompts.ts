@@ -16,17 +16,21 @@ export function roleText({ me }: { me: Me }): string {
 	}
 	const alone =
 		"- Work alone by default. Start a thread only for a big part that stands on its own, a subagent for a quick side job. Then end your turn: results come back by themselves.";
+	const total =
+		"- One task gets at most 5 helpers in total, threads and subagents together, not just at once. Give one helper several small pieces. Ask the user before you use more, unless they already asked for more.";
 	if (me.own) {
 		return `The user started this chat and talks to you here. ${me.parent || "main"} can write here too: your last message of that turn goes back to it.
 
 - Once the topic is clear, name this chat with pi__things__workspace__rename: two to four words, once, unless its name fits already.
-${alone}`;
+${alone}
+${total}`;
 	}
 	return `You are the thread "${me.name}", started by ${me.parent || "main"}. Your last message goes back there by itself, to someone who saw none of your work: result in the first line, or in the TL;DR if your answer format has one.
 
 - Do all of what was asked, and only that.
 - To ask the user something, list its options: a question without them ends your work.
-${me.readOnly ? "- You are read-only: read, search and report. Bash, edits and subagents are blocked, and threads you start are read-only too." : alone}${me.instructions === "" ? "" : `\n\nYour own rules:\n${me.instructions}`}`;
+${me.readOnly ? "- You are read-only: read, search and report. Bash, edits and subagents are blocked, and threads you start are read-only too." : alone}
+${total}${me.instructions === "" ? "" : `\n\nYour own rules:\n${me.instructions}`}`;
 }
 
 /** Said in place of Pi Roam's `a2a` section, which has a chat answer others with a tool our chats don't use. */

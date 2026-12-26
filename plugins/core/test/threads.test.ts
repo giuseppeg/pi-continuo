@@ -314,6 +314,32 @@ it("a thread's report waits for its subagents", async () => {
 	assert.equal(text.split("[thread boss, done]").length, 2);
 });
 
+it("a chat has no more subagents at work at once than the settings say", async () => {
+	await follow({ script: ["main"] });
+	await server(async (ctx) => {
+		const one = await ctx.get(OneThing, { kind: SettingsKind.name });
+		const thing = (await until(one.thing, (id) => id !== "", within("the settings", ctx))) as never;
+		const settings = await ctx.get(SettingsKind.contract, { workspace: pi, thing });
+		assert.equal(await until(settings.maxSubagents!, () => true, ctx), 5);
+		await settings.limitSubagents!({ max: 2 }, ctx);
+	});
+	const main = await openMain({ place: pi });
+	// Four at once: two start and two are refused. Once those two are done, there is room again.
+	const spawn = (name: string) =>
+		`tools.pi__subagents__tools__spawn({ name: "${name}", task: "Help.", once: true }).then(() => "ran", (error) => String(error))`;
+	const code = `const first = await Promise.all([${["a", "b", "c", "d"].map(spawn).join(", ")}]);
+return { ran: first.filter((each) => each === "ran").length, refused: first.filter((each) => each.includes("2 subagents at work at once")).length, later: await ${spawn("e")} };`;
+	await call({
+		main,
+		args: { action: "new", effort: "default", name: "boss", message: "Do it." },
+		script: [callAnswer("codemode", { code }), "done"],
+	});
+	await eventually("done", async () => (await rows()).requests.length === 0);
+	const { session } = (await rows()).chats.find(({ name }) => name === "boss")!;
+	const text = (await transcript({ session })).replaceAll("\\", "");
+	assert.match(text, /"ran":2,"refused":2,"later":"ran"/, text);
+});
+
 it("stop ends a thread and the threads below it", async () => {
 	await follow({ script: ["main"] });
 	const main = await openMain({ place: pi });

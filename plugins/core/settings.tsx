@@ -12,7 +12,7 @@ import { useState } from "react";
 import type { Policy, Settings, SettingsKind } from "./contract.ts";
 import { messages } from "./messages.ts";
 
-export const SETTINGS_READ = ["settings", "hiddenSkills"] as const;
+export const SETTINGS_READ = ["settings", "hiddenSkills", "maxSubagents"] as const;
 
 /** Every setting, each saved on its own as it changes. */
 export function SettingsPart({
@@ -23,7 +23,7 @@ export function SettingsPart({
 	const { t } = useMessages(messages);
 	const action = useAction(held);
 	const edit = readOnly ? undefined : held.can.edit;
-	const { settings, hiddenSkills } = held.data;
+	const { settings, hiddenSkills, maxSubagents } = held.data;
 	const [names, setNames] = useState<string>();
 
 	async function save(fields: Partial<Settings>): Promise<void> {
@@ -67,6 +67,16 @@ export function SettingsPart({
 				value={settings.maxThreads}
 			/>
 			<NumberRow label={t("maxMain")} onSave={edit && ((maxMain) => save({ maxMain }))} value={settings.maxMain} />
+			<NumberRow
+				label={t("maxSubagents")}
+				onSave={
+					edit &&
+					(async (max) => {
+						await action.overlap((ctx) => edit.limitSubagents({ max }, ctx));
+					})
+				}
+				value={maxSubagents}
+			/>
 			<Text>{t("limitNote")}</Text>
 			<ValueRow
 				control={

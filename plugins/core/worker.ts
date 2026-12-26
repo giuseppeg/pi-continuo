@@ -23,6 +23,7 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { MessagesKind } from "@earendil-works/pi-roam/v1/agent-to-agent";
 import { conversationId, conversationKey, INPUT_ENTRY, inputAuthor } from "@earendil-works/pi-roam/v1/harness";
+import { SubagentToolsKind } from "@earendil-works/pi-roam/v1/subagents";
 import {
 	AssistantEntry,
 	admitBySessionAccess,
@@ -60,6 +61,8 @@ import { questions, textOf } from "./questions-agent.ts";
 
 /** Pi Roam's tools that our chats do without. */
 const MESSAGES = `${agentKind(MessagesKind.name)}__`;
+const SPAWN = `${agentKind(SubagentToolsKind.name)}__spawn`;
+const SEND = `${agentKind(SubagentToolsKind.name)}__send`;
 const ASK = agentTool(Workspace.name, "ask");
 const RENAME = agentTool(Workspace.name, "rename");
 
@@ -178,6 +181,8 @@ export default defineFacet((host) => {
 		const chat = self.get(ThisChat, {});
 		/** The folders of skills to hide, from the settings this session holds. */
 		let hiddenSkills: () => readonly string[] = () => [];
+		/** The subagents being started or messaged now: their names, by the call that does it. */
+		const starting = new Map<string, string>();
 
 		function isMain(conversation: ConversationId): boolean {
 			return settings.value?.known === true && settings.value.main === conversationKey(conversation);
@@ -312,8 +317,46 @@ export default defineFacet((host) => {
 						render: ({ conversationId }) => (isMain(conversationId) && desk.following.value) || undefined,
 					},
 				],
-				hooks: [guard(me), runs(), summaries({ durable: () => harness.value!.durable })],
+				hooks: [guard(me), subagents(), runs(), summaries({ durable: () => harness.value!.durable })],
 			};
+
+			/**
+			 * Keeps the subagents at work within the limit. A call counts from here until it ends, by the name of the
+			 * subagent it starts or wakes, so the many calls of one script count each other too.
+			 */
+			function subagents() {
+				return hook(ToolTask, {
+					beforeTool: async (call, api, context) => {
+						const max = limits!.maxSubagents.value;
+						const name = String(call.name === SPAWN ? call.arguments.name : call.arguments.to);
+						if ((call.name !== SPAWN && call.name !== SEND) || name === "main" || max === null) {
+							return undefined;
+						}
+						const busy = new Set(starting.values());
+						starting.set(call.id, name);
+						const known = settings.value?.known === true ? settings.value.conversations : [];
+						for (const [key, agent] of known) {
+							if (agent.name !== undefined && agent.archived !== true) {
+								const live = await api.snapshot(LiveDoc, conversationId(key), context);
+								if (live?.run !== undefined) {
+									busy.add(agent.name);
+								}
+							}
+						}
+						if (busy.has(name) || busy.size < max) {
+							return undefined;
+						}
+						starting.delete(call.id);
+						return {
+							block: `continuo: this chat may have ${max} subagents at work at once, and has ${busy.size}. Do the work yourself or wait for one to finish. Don't work around it.`,
+						};
+					},
+					afterTool: async (call) => {
+						starting.delete(call.id);
+						return undefined;
+					},
+				});
+			}
 
 			function stopTool() {
 				return defineTool({
