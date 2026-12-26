@@ -14,7 +14,8 @@ How Pi Roam's own page looks. Every restyling of it goes here; what the sidebar 
 - Code blocks fade at an edge with more to scroll to only under the pointer or with focus, which keeps long chats smooth.
 - A failed command's output keeps the text's color; only its exit code is red.
 - Messages from other sessions fill the transcript's text column and show a message icon next to the sender.
-- Subagents have a simpler robot than Pi Roam's as their sign. One started is a muted line with an arrow that opens it. Their list looks like the list of background commands.
+- What a tool did in a chat (a board made, a terminal opened, a port forwarded, a plugin installed, a picture generated, a subagent started) is a muted line with an arrow, not a box. A press on it opens the thing.
+- Subagents have a simpler robot than Pi Roam's as their sign. Their list looks like the list of background commands.
 - While a chat works, Stop is red with a turning ring, still with reduced motion. It stays beside Send once something is written, where Pi Roam shows only Send.
 - The Settings of Pi, a project and a session have a search field. It finds rows by the text they show, also in folded groups, but not what is on the page a row opens.
 
