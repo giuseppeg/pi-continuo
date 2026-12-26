@@ -1,6 +1,9 @@
 /* The bubble around a message of a subagent becomes a line: sender, text, arrow. Its children are Pi Roam's, but for the
    sender and the arrow, which are ours: without them all stays a bubble. */
 :global([data-transcript-user]) > :has(> .head) {
+	/* Elanor keeps room for the time after the text, which no line shows. */
+	--message-time: none;
+
 	position: relative;
 	display: flex;
 	flex-direction: row;

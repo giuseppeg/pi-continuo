@@ -164,6 +164,143 @@
 	visibility: hidden;
 }
 
+/*
+ * Subagents. Their sign is a robot of our own, simpler than Pi Roam's.
+ */
+:global([data-subagent-card] > [aria-hidden] > svg),
+:global([data-pane-tab^="side:pi.subagents."] [role="tab"] > [aria-hidden] > svg),
+:global([data-subagents-summary-state="resting"] > [aria-hidden])::before,
+:global([data-subagents-row] > button)::before {
+	flex: none;
+	background: currentColor;
+	mask: url("./subagent.svg") center / contain no-repeat;
+	inline-size: 1rem;
+	block-size: 1rem;
+	content: "";
+}
+
+:global([data-subagent-card] > [aria-hidden] > svg > path),
+:global([data-pane-tab^="side:pi.subagents."] [role="tab"] > [aria-hidden] > svg > path) {
+	visibility: hidden;
+}
+
+/* One started is a muted line, as a thread's: its sign, its name, what happened, and an arrow. All of it opens it. */
+:global(html [data-subagent-card]) {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	border-radius: 0;
+	background: none;
+	padding: 0;
+	inline-size: fit-content;
+	max-inline-size: 100%;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+
+	&::after {
+		content: none;
+	}
+
+	& > * {
+		flex: none;
+		align-self: center;
+		margin: 0;
+		color: inherit;
+		font: inherit;
+	}
+
+	& > [aria-hidden] {
+		inline-size: 1rem;
+		block-size: 1rem;
+	}
+
+	& > [id] {
+		flex: 0 1 auto;
+		color: var(--semantic-color-text-primary);
+		font-weight: 600;
+	}
+
+	& > [id] + span {
+		text-transform: lowercase;
+	}
+
+	&:hover {
+		color: var(--semantic-color-text-primary);
+	}
+
+	/* The arrow only shows the way: the name's button covers the line. */
+	& [data-subagent-card-open] {
+		inline-size: 1rem;
+		min-inline-size: 0;
+		block-size: 1rem;
+		min-block-size: 0;
+		padding: 0;
+		color: inherit;
+	}
+
+	& :global([data-subagent-card-open] > svg) {
+		background: currentColor;
+		mask: url("./chevron-right.svg") center / contain no-repeat;
+		inline-size: 1rem;
+		block-size: 1rem;
+	}
+
+	& :global([data-subagent-card-open] > svg) > path {
+		visibility: hidden;
+	}
+}
+
+/* Their count over the message field is quiet: the page's own fill, as the chat scrolls behind it, until pointed at. */
+:global(html [data-subagents-bar] [data-subagents-summary]) {
+	background: var(--semantic-color-background-canvas);
+	color: var(--semantic-color-text-secondary);
+
+	&:hover,
+	&[aria-expanded="true"] {
+		background: var(--semantic-color-background-fill-secondary);
+	}
+}
+
+:global([data-subagents-summary-state="resting"] > [aria-hidden] > *) {
+	display: none;
+}
+
+/* Their list looks as the list of jobs does. */
+:global(html [data-subagents-list]) {
+	--subagents-line: 0.625rem;
+
+	gap: 0.625rem;
+	padding: 1.25rem 0.625rem 0.75rem;
+	max-inline-size: min(40rem, var(--available-width));
+
+	& [data-subagents-rows] {
+		margin-inline-end: -0.625rem;
+		padding-inline-end: 0.625rem;
+	}
+
+	& [data-subagents-row] > button {
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		column-gap: 0.625rem;
+	}
+
+	& [data-subagents-row] > button::before {
+		color: var(--semantic-color-icon-secondary);
+	}
+
+	& [data-subagents-state="failed"] > button::before {
+		color: var(--semantic-color-text-negative);
+	}
+
+	/* Why one failed, under its name. */
+	& [data-subagents-state="failed"] > button > :nth-child(3) {
+		grid-column: 2 / -1;
+	}
+
+	& :has(> [data-subagents-archived-fold]) {
+		margin-block-start: 0.5rem;
+	}
+}
+
 /* A slimmer sidebar: its foot is as low as the tabs' band, and collapsed it is little wider than its icons. */
 :global(html [data-coding-sidebar]) {
 	padding-block-end: 0.5rem;
