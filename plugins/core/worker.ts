@@ -38,7 +38,6 @@ import {
 	hook,
 	InboxDoc,
 	LiveDoc,
-	type Message,
 	recordUsage,
 	ToolTask,
 	WorkerRuntime,
@@ -53,6 +52,7 @@ import {
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { Command, commands, moved, stopCommands } from "./commands.ts";
 import { Job, type Me, SettingsKind, ThisChat } from "./contract.ts";
+import { entryText } from "./entry-text.ts";
 import { Asked, Call, type CallSubject, Desk, Ended, Look, Reported, Running, Told } from "./own.ts";
 import { corePlugin } from "./plugin.ts";
 import { OTHER_CHATS, QUESTIONS, roleText, SUMMARY, THREADS_TOOL } from "./prompts.ts";
@@ -451,7 +451,7 @@ function readTool() {
 	return defineTool({
 		name: "memory_read",
 		description:
-			"Opens older entries of this chat in full. A summary line ends with the entries it covers: [12-40] is from 12, to 40. With `chat`, from memory_search: another chat's entries, without tool output.",
+			"Opens older entries of this chat in full. A summary line ends with the entries it covers: [12-40] is from 12, to 40. With `chat`, from memory_search: another chat's entries, its tool work cut, unless you open one entry alone.",
 		direct: true,
 		replay: "safe",
 		parameters: obj({ from: int({ min: 1 }), to: int({ min: 1 }), chat: opt(SessionId) }),
@@ -567,29 +567,4 @@ function summaries({ durable }: { durable: () => Harness }) {
 function requestOf(entry: EntryRecord): string | undefined {
 	// Cast: an entry of our kind holds our data, under the harness's `drawn`.
 	return entry.kind === Asked.kind ? (entry.data as { drawn: { request: string } }).drawn.request : undefined;
-}
-
-/** An entry as text, its number first, each part cut past `max`, a tool call's arguments past `maxCall`. */
-function entryText(entry: EntryRecord, max: number, maxCall = max): string {
-	function cut(text: string, max: number) {
-		return text.length > max ? `${text.slice(0, max)}…(cut)` : text;
-	}
-	function partText(message: Message): string {
-		if (typeof message.content === "string") {
-			return cut(message.content, max);
-		}
-		return message.content
-			.map((part) =>
-				part.type === "text"
-					? cut(part.text, max)
-					: part.type === "toolCall"
-						? `call ${part.name} ${cut(JSON.stringify(part.arguments), maxCall)}`
-						: `(${part.type})`,
-			)
-			.join("\n");
-	}
-	return (entry.model ?? [])
-		.filter(({ role }) => role !== "system")
-		.map((message) => `[${entry.id}] ${message.role}: ${partText(message)}`)
-		.join("\n");
 }

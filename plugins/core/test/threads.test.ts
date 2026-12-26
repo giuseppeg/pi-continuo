@@ -206,7 +206,15 @@ it("main starts a thread with a note: the report wakes main", async () => {
 });
 
 /** Main's call of the threads tool, made here instead of by its model. A new thread follows a script of its own. */
-async function call({ main, args, script }: { main: SessionId; args: Call; script?: string[] }): Promise<string> {
+async function call({
+	main,
+	args,
+	script,
+}: {
+	main: SessionId;
+	args: Call;
+	script?: Parameters<typeof testModelProvider>[1]["script"];
+}): Promise<string> {
 	const provider =
 		script === undefined ? undefined : await testModelProvider(t, { workspace: pi, by: owner, script }, context);
 	const choose = async () => ({
@@ -634,7 +642,10 @@ it("finds what another thread said, within its reach, and follows a rename", asy
 	await call({
 		main,
 		args: { action: "new", effort: "default", name: "a", message: "Find the zebra." },
-		script: ["The zebra is in Kenya."],
+		script: [
+			callAnswer("bash", { command: "echo stripes-$((0 + 1))", description: "Look" }),
+			"The zebra is in Kenya.",
+		],
 	});
 	await call({ main, args: { action: "new", effort: "default", name: "b", message: "Rest." }, script: ["Resting."] });
 	const { chats } = await rows();
@@ -648,6 +659,33 @@ it("finds what another thread said, within its reach, and follows a rename", asy
 	assert.equal(chat, a);
 	const at = { from: Number(entry), to: Number(entry), dataDir };
 	assert.match(await server((ctx) => read({ session: main, chat: a!, ...at }, ctx)), /in Kenya/);
+
+	// The task it was given is found too, and the entries named open it with the tool work after it.
+	const task = /entries (\d+) to (\d+), a task it was given, [^:]+:\d+: Find the zebra\./.exec(found)!;
+	const span = { from: Number(task[1]), to: Number(task[2]), dataDir };
+	const work = await server((ctx) => read({ session: main, chat: a!, ...span }, ctx));
+	assert.match(work, /Find the zebra\..*call bash .*toolResult: stripes-1/s);
+	assert.ok(!found.includes("stripes"));
+
+	// What an old command printed is no match, though it stands as the person's message.
+	await say({ session: b!, text: "[command 3] exited with 0: quagga" });
+	await say({ session: b!, text: "And the okapi?" });
+	const find = (words: string) => server((ctx) => search({ session: main, words, dataDir }, ctx));
+	await eventually("indexed", async () => (await find("okapi")).includes("okapi"));
+	assert.equal(await find("quagga"), "Nothing found.");
+
+	// Each match names who really sent it, a person only when one did.
+	assert.match(await find("okapi"), /entry \d+, person "[^"]+", [^:]+:\d+: And the okapi/);
+	await server(async (ctx) => {
+		const author = { kind: "agent", session: main, name: "main" } as const;
+		await (await ctx.get(SessionControl, { session: b! })).send(
+			{ text: "Seen a gnu?", author, requestId: uuidv7() },
+			ctx,
+		);
+	});
+	await eventually("indexed", async () => (await find("gnu")).includes("gnu"));
+	assert.match(await find("gnu"), /entry \d+, agent "main", /);
+
 	// Its sibling is out of reach.
 	assert.equal(await server((ctx) => search({ session: b!, words: "zebra", dataDir }, ctx)), "Nothing found.");
 	await assert.rejects(
