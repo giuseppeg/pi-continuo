@@ -227,6 +227,7 @@ const nothingOut = () => ({
 	out: new Map(),
 	outages: new Map(),
 	limits: new Map(),
+	offered: new Map(),
 	provider: async () => ({ info: undefined }) as never,
 });
 

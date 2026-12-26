@@ -4,6 +4,7 @@ import {
 	arr,
 	bool,
 	editor,
+	evolve,
 	int,
 	method,
 	nul,
@@ -109,7 +110,7 @@ export const PresetsKind = presetsPlugin.thing("presets", {
  * The preset a main or a thread runs on, for whoever may choose its model. `ours`: whether it is a main or a thread.
  * `model`: the one we put it on last, so a chat on another model was moved by hand.
  */
-export const ChatPreset = presetsPlugin.remote("chat-preset", {
+const ChatPresetV2 = presetsPlugin.remote("chat-preset", {
 	version: 2,
 	params: { session: SessionId },
 	hostAddress: () => Server(),
@@ -125,6 +126,18 @@ export const ChatPreset = presetsPlugin.remote("chat-preset", {
 		fallback: method(obj({ request: str({ max: 200 }), model: ModelChoice, entry: int(), always: bool() }), nul()),
 	},
 });
+
+export const ChatPreset = evolve(ChatPresetV2, (edit) =>
+	/**
+	 * Uses the saved reset `credit` of `model`'s Codex sign-in, for who may manage that sign-in. Every chat that left it
+	 * goes back, and this one goes on when it had `stopped`. Asked again, it never uses a second one.
+	 */
+	edit.addMethod(
+		"applyReset",
+		obj({ request: str({ max: 200 }), model: ModelChoice, credit: str({ max: 200 }), stopped: bool() }),
+		nul(),
+	),
+);
 
 /** A subscription's window: how much is used in percent, when it resets, and the only models it binds, by a word of their names. */
 export const Window = obj({ name: str(), used: num(), resetsAt: union([num(), nul()]), scope: opt(str()) });
@@ -168,4 +181,30 @@ export const PaidFallback = presetsPlugin.request("paid-backup", {
 	notice: false,
 	title: "Fallback billed per token",
 	describe: ({ from, model }) => `${from} is out. Go on with ${model.model}, billed per token?`,
+});
+
+/** A reset of its Codex limits that OpenAI gave a person: its id, when it expires, and when the limit refills without it. */
+export const ResetOffer = obj({ credit: str({ max: 200 }), expiresAt: union([num(), nul()]), refillsAt: num() });
+export type ResetOffer = Static<typeof ResetOffer>;
+
+/**
+ * A chat's Codex model reached its limit and the person has a saved reset: use it? Raised like `PaidFallback`, and in its
+ * place when a fallback billed per token (`paid`) is the only one left. One chat asks for all, but each `stopped` one asks
+ * for itself. Its form uses the reset (`ChatPreset.applyReset`) before it answers; a decline changes nothing.
+ */
+export const SavedReset = presetsPlugin.request("saved-reset", {
+	version: 1,
+	input: obj({
+		offer: ResetOffer,
+		model: ModelChoice,
+		stopped: bool(),
+		paid: union([obj({ preset: str(), model: ModelChoice, entry: int() }), nul()]),
+	}),
+	answer: obj({ use: oneOf("reset", "once", "always") }),
+	answeredBy: { atLeast: editor },
+	raisedBy: "agents",
+	workerRaise: true,
+	notice: false,
+	title: "Free Codex reset",
+	describe: ({ model }) => `${model.model} reached its limit. Use a free Codex reset?`,
 });

@@ -1,9 +1,17 @@
-import { defineFacet, type JsonValue, sessionOf, Translations } from "@earendil-works/pi-roam/v1";
-import type { ModelChoice } from "@earendil-works/pi-roam/v1/harness";
+import {
+	type Context,
+	defineFacet,
+	type JsonValue,
+	type Reference,
+	type Static,
+	sessionOf,
+	Translations,
+} from "@earendil-works/pi-roam/v1";
 import {
 	BuildIcon,
 	ChoiceForm,
 	type ChoiceFormProps,
+	ErrorLine,
 	type RequestFormProps,
 	requestForm,
 	thingPage,
@@ -13,7 +21,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useMemo } from "react";
-import { ChatPreset, PaidFallback, PresetsKind } from "./contract.ts";
+import { ChatPreset, PaidFallback, PresetsKind, SavedReset } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { MissingSignInPart } from "./missing.tsx";
 import { presetsPlugin } from "./plugin.ts";
@@ -28,52 +36,110 @@ export default defineFacet((_host, self) => {
 		settings: { component: PresetsPart, read: SETTINGS_READ },
 	});
 	requestForm(self, PaidFallback, FallbackForm);
+	requestForm(self, SavedReset, ResetForm, { description: ResetDescription });
 	composerPart(self, { slot: "below", part: presetsPlugin.id("missing-sign-in"), component: MissingSignInPart });
 	self.contribute(Translations, messages.translations);
 });
 
-type FallbackProps = RequestFormProps<
-	{ preset: string; from: string; model: ModelChoice; entry: number },
-	{ always: boolean }
->;
-
 /**
- * The question of a fallback billed per token, in the chat and the Inbox: Pi Roam's form of choices, Switch once, Always
- * and Decline. A switch moves the chat before it answers, so the chat goes on on the fallback.
+ * The question of a fallback billed per token, in the chat and the Inbox: Switch once, Always and Decline.
  */
-function FallbackForm(props: FallbackProps) {
+function FallbackForm(props: RequestFormProps<Static<typeof PaidFallback.input>, { always: boolean }>) {
 	const { t } = useMessages(messages);
-	const { input, workspace, request } = props;
-	const session = sessionOf(workspace);
+	const { input, request } = props;
+	return (
+		<ActForm
+			act={({ always }, chat, ctx) =>
+				chat.fallback({ request, model: input.model, entry: input.entry, always }, ctx)
+			}
+			choices={[
+				{ value: { always: false }, label: t("switchOnce") },
+				{ value: { always: true }, label: t("always", input.preset) },
+			]}
+			form={props}
+		/>
+	);
+}
+
+type ResetInput = Static<typeof SavedReset.input>;
+
+/** The question of a saved Codex reset: use it, the choices of a fallback billed per token if one is left, or Decline. */
+function ResetForm(props: RequestFormProps<ResetInput, Static<typeof SavedReset.answer>>) {
+	const { t } = useMessages(messages);
+	const { request } = props;
+	const { offer, model, stopped, paid } = props.input;
+	return (
+		<ActForm
+			act={({ use }, chat, ctx) =>
+				use === "reset" || paid === null
+					? chat.applyReset({ request, model, credit: offer.credit, stopped }, ctx)
+					: chat.fallback({ request, model: paid.model, entry: paid.entry, always: use === "always" }, ctx)
+			}
+			choices={[
+				{ value: { use: "reset" }, label: t("useReset") },
+				...(paid === null
+					? []
+					: [
+							{ value: { use: "once" as const }, label: t("switchOnce") },
+							{ value: { use: "always" as const }, label: t("always", paid.preset) },
+						]),
+			]}
+			form={props}
+		/>
+	);
+}
+
+function ResetDescription({ input }: { input: ResetInput }) {
+	const { t } = useMessages(messages);
+	const { offer, model, stopped, paid } = input;
+	return [
+		t("resetAsk", model.model, offer.refillsAt),
+		...(offer.expiresAt === null ? [] : [t("resetExpires", offer.expiresAt)]),
+		...(stopped ? [] : [t("resetStay")]),
+		...(paid === null ? [] : [t("resetPaid", paid.model.model)]),
+	].join(" ");
+}
+
+/** Pi Roam's form of choices, whose pick acts on the chat before it answers: when that fails, the question stays open. */
+function ActForm<A extends JsonValue>({
+	form,
+	choices,
+	act,
+}: {
+	form: RequestFormProps<never, A> | RequestFormProps<JsonValue, A>;
+	choices: readonly { value: A; label: string }[];
+	act: (value: A, chat: Pick<Reference<typeof ChatPreset>, "fallback" | "applyReset">, ctx: Context) => Promise<null>;
+}) {
+	const { t } = useMessages(messages);
+	const session = sessionOf(form.workspace);
 	const chat = useHeld(
 		ChatPreset,
 		useMemo(() => ({ session }), [session]),
 		NO_READ,
 	);
-	const moving = useAction();
-	const choices = [
-		{ value: { always: false }, label: t("switchOnce") },
-		{ value: { always: true }, label: t("always", input.preset) },
-	];
+	const acting = useAction();
 	const choice: ChoiceFormProps = {
-		...(props as RequestFormProps<JsonValue, JsonValue>),
+		...(form as RequestFormProps<JsonValue, JsonValue>),
 		choices,
-		pending: props.pending || moving.pending,
-		failed: props.failed || moving.error !== undefined,
+		pending: form.pending || acting.pending,
 		answer: async (value) => {
-			const { always } = value as { always: boolean };
-			const moved = await moving.run((ctx) => {
+			const done = await acting.run((ctx) => {
 				if (chat.kind !== "ready") {
 					throw new Error(t("noChat"));
 				}
-				return chat.held.plain.fallback({ request, model: input.model, entry: input.entry, always }, ctx);
+				return act(value as A, chat.held.plain, ctx);
 			});
-			if (moved.kind === "done") {
-				await props.answer({ always });
+			if (done.kind === "done") {
+				await form.answer(value as A);
 			}
 		},
 	};
-	return <ChoiceForm {...choice} />;
+	return (
+		<>
+			<ChoiceForm {...choice} />
+			<ErrorLine text={acting.error} />
+		</>
+	);
 }
 
 const NO_READ = [] as const;

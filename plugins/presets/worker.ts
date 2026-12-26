@@ -23,7 +23,8 @@ import {
 	thingHarness,
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { ThisChat } from "../core/contract.ts";
-import { Adopt, Adoption, PaidFallback, Presets, PresetsKind, Remove, Save, SetUse } from "./contract.ts";
+import { Adopt, Adoption, PaidFallback, Presets, PresetsKind, Remove, Save, SavedReset, SetUse } from "./contract.ts";
+import { failureOf } from "./failures.ts";
 import { MainPresets, Router } from "./own.ts";
 import { presetsPlugin } from "./plugin.ts";
 import { wordsOf } from "./words.ts";
@@ -113,23 +114,43 @@ export default defineFacet((host) => {
 								const stops = () => chord(async (ctx) => (await ctx.get(Router, {})).stops({}, ctx), context);
 								const before = await stops();
 								const result = await moved(args, context);
-								if (typeof result === "object") {
-									// Asked from the run that failed: a restart in the middle raises no second request.
-									const from = {
-										conversationId: api.conversationId,
-										taskId: end.taskId,
-										callId: "paid-backup",
-									};
-									const input = { ...result.ask, entry: end.last ?? 0 };
-									await raiseAsAgents(PaidFallback, { input, why: "" }, withRequestInvocation(from, context));
-									return;
-								}
-								// A stop meanwhile is the last word: the run stays ended.
-								if (result && before !== -1 && (await stops()) === before) {
+								if (result === true) {
+									// A stop meanwhile is the last word: the run stays ended.
+									if (before === -1 || (await stops()) !== before) {
+										return;
+									}
 									await conversation.submit(
 										{ type: "continue", requestId: `continue:${end.taskId}` },
 										context,
 									);
+								}
+								// The chat already goes on where it can, so asking holds up nothing.
+								const stopped = result !== true;
+								const offer =
+									failureOf({ error }) !== "limit"
+										? null
+										: await chord(
+												async (ctx) =>
+													(await ctx.get(Router, {})).resetOffer({ choice: failed, stopped }, ctx),
+												context,
+											);
+								const paid = typeof result === "object" ? { ...result.ask, entry: end.last ?? 0 } : null;
+								// Asked from the run that failed: a restart in the middle raises no second request.
+								const from = (callId: string) =>
+									withRequestInvocation(
+										{ conversationId: api.conversationId, taskId: end.taskId, callId },
+										context,
+									);
+								if (offer !== null) {
+									const input = {
+										offer,
+										model: failed,
+										stopped,
+										paid: paid && { preset: paid.preset, model: paid.model, entry: paid.entry },
+									};
+									await raiseAsAgents(SavedReset, { input, why: "" }, from("saved-reset"));
+								} else if (paid !== null) {
+									await raiseAsAgents(PaidFallback, { input: paid, why: "" }, from("paid-backup"));
 								}
 								return;
 							}

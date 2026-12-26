@@ -65,16 +65,10 @@ export async function windowsOf({
 			return [{ name, used: percent, resetsAt, ...(named === undefined ? {} : { scope: named }) }];
 		});
 	}
-	// Codex OAuth, not the OpenAI Responses API's separate Sign in with ChatGPT flow.
-	const claims = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8")) as {
-		"https://api.openai.com/auth"?: { chatgpt_account_id?: string };
-	};
-	const account = claims["https://api.openai.com/auth"]?.chatgpt_account_id;
-	if (typeof account !== "string" || account === "") {
-		throw new Error("The Codex sign-in has no ChatGPT account ID");
-	}
-	const headers = { authorization: `Bearer ${token}`, "chatgpt-account-id": account, originator: "pi" };
-	const response = await fetch("https://chatgpt.com/backend-api/wham/usage", { headers, signal });
+	const response = await fetch("https://chatgpt.com/backend-api/wham/usage", {
+		headers: codexHeaders({ token }),
+		signal,
+	});
 	if (!response.ok) {
 		throw new Error(`ChatGPT's usage page said ${response.status}`);
 	}
@@ -96,6 +90,18 @@ export async function windowsOf({
 				]
 			: [],
 	);
+}
+
+/** What ChatGPT's pages want. For a Codex OAuth token, not the OpenAI Responses API's separate Sign in with ChatGPT flow. */
+export function codexHeaders({ token }: { token: string }) {
+	const claims = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8")) as {
+		"https://api.openai.com/auth"?: { chatgpt_account_id?: string };
+	};
+	const account = claims["https://api.openai.com/auth"]?.chatgpt_account_id;
+	if (typeof account !== "string" || account === "") {
+		throw new Error("The Codex sign-in has no ChatGPT account ID");
+	}
+	return { authorization: `Bearer ${token}`, "chatgpt-account-id": account, originator: "pi" };
 }
 
 /** Until when a model is out by its subscription's windows: `undefined` when none that binds it is used up, or none says until when. */

@@ -35,6 +35,8 @@ export type Tools = {
 	readonly outages: Map<string, { readonly from: number; readonly until: number }>;
 	/** What each login's usage page said last, `null` for one without, and when it was asked. By provider. */
 	readonly limits: Map<string, { readonly asked: number; readonly answer: Promise<Limits | null> }>;
+	/** Until when no other chat asks about a saved reset of a login, as one did. By provider. */
+	readonly offered: Map<string, number>;
 };
 
 export function keyOf({ provider, model }: Pick<ModelChoice, "provider" | "model">): string {
@@ -201,7 +203,7 @@ function found({
 
 // ----------------------------------------------------------------------------------------------------- failures
 
-async function agentOf({ session }: { session: SessionId }, root: Root) {
+export async function agentOf({ session }: { session: SessionId }, root: Root) {
 	const list = await root.get(ThingsList, { workspace: session, kind: AgentKind.name, from: "" });
 	const { rows } = await until(list.list, ({ rows }) => rows.length > 0, root);
 	const agent = await root.get(AgentKind.contract, { workspace: session, thing: idOf(AgentKind, rows[0]!)! });
@@ -336,6 +338,20 @@ async function limitedUntil(
 		: usedUpUntil({ windows: limits.windows, model: choice.model, now });
 }
 
+/** The subscription a model runs on and a token for its pages, `null` for one billed per token or without such pages. */
+export async function subscriptionOf(
+	{ session, choice, tools }: { session: SessionId; choice: ModelChoice; tools: Tools },
+	root: Root,
+): Promise<{ providerType: "anthropic" | "openai-codex"; token: string } | null> {
+	const { held, info } = await login({ session, choice, tools }, root);
+	const providerType: string = info.providerType;
+	if (info.method !== "oauth" || (providerType !== "anthropic" && providerType !== "openai-codex")) {
+		return null;
+	}
+	const token = (await held.authorize!({}, root)).auth.apiKey;
+	return token === undefined ? null : { providerType, token };
+}
+
 /**
  * The limits of a model's subscription, `null` when it has none: those asked within `within` ms, else its usage page's,
  * asked once for every chat, as the page is rate-limited. Any trouble keeps the last windows and says `failed`.
@@ -350,19 +366,12 @@ export async function limitsOf(
 	}
 	async function ask(): Promise<Limits | null> {
 		try {
-			const { held, info } = await login({ session, choice, tools }, root);
-			const providerType: string = info.providerType;
-			if (info.method !== "oauth" || (providerType !== "anthropic" && providerType !== "openai-codex")) {
+			const subscription = await subscriptionOf({ session, choice, tools }, root);
+			if (subscription === null) {
 				return null;
 			}
-			const token = (await held.authorize!({}, root)).auth.apiKey;
-			const windows =
-				token === undefined
-					? undefined
-					: await windowsOf({ providerType, token, signal: AbortSignal.timeout(5_000) });
-			return windows === undefined
-				? null
-				: { provider: choice.provider, windows, checkedAt: epochNow(), failed: false };
+			const windows = await windowsOf({ ...subscription, signal: AbortSignal.timeout(5_000) });
+			return { provider: choice.provider, windows, checkedAt: epochNow(), failed: false };
 		} catch {
 			const before = await last?.answer;
 			return {
@@ -378,8 +387,14 @@ export async function limitsOf(
 	return answer;
 }
 
-/** After a compaction: back to the first model of the chain that isn't out, unless a person moved the chat meanwhile. */
-export async function home({ session, tools }: { session: SessionId; tools: Tools }, root: Root): Promise<void> {
+/**
+ * After a compaction or a used reset: back to the first model of the chain that isn't out, unless a person moved the chat
+ * meanwhile. `to`: only when that model is this provider's.
+ */
+export async function home(
+	{ session, tools, to }: { session: SessionId; tools: Tools; to?: string },
+	root: Root,
+): Promise<void> {
 	const store = await root.get(RoutedStore, {});
 	const row = await store.of({ session }, root);
 	const preset = (await tools.presets(root)).presets.find(({ name }) => name === row?.preset);
@@ -391,7 +406,7 @@ export async function home({ session, tools }: { session: SessionId; tools: Tool
 	}
 	const picked = await pick({ session, chain, paid: preset!.paid, tools }, root);
 	const next = picked !== undefined && "next" in picked ? picked.next : undefined;
-	if (next !== undefined && keyOf(next) !== keyOf(current)) {
+	if (next !== undefined && keyOf(next) !== keyOf(current) && (to === undefined || next.provider === to)) {
 		const effort = effortOf({ row, current });
 		const model = withEffort({ choice: next, effort });
 		await store.put({ ...row, model, effort, movedAt: keyOf(next) === keyOf(chain[0]!) ? 0 : row.movedAt }, root);
@@ -474,7 +489,7 @@ export async function follow(
 	}
 }
 
-async function unlessArchived(act: () => Promise<void>): Promise<void> {
+export async function unlessArchived(act: () => Promise<void>): Promise<void> {
 	try {
 		await act();
 	} catch (error) {

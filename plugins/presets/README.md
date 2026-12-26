@@ -4,6 +4,8 @@ Named sets of models for mains and threads, each with fallbacks to move to when 
 
 A preset has main's models, in the order they are tried, and one or more choices for threads, each with fallbacks of its own. A chat moves to its next model when a limit is reached or a provider is down, and goes on with the same work. It goes back to its first model after its next compaction. A fallback billed per token asks first, in the chat and the Inbox: switch once, always for this preset, or decline.
 
+Some providers give you a free reset of a limit, to use when you like before it expires. When a chat reaches the limit and you have one, the chat goes on with its fallback and asks you: use the reset, or decline and keep it. A yes brings back every chat that left that model, and they read their whole context anew there, which uses some of the refilled limit. Only who manages the sign-in can say yes. Nothing is ever used without asking.
+
 For new threads, main can pick the model in Auto, or use the preset's first choice.
 
 The `threads` tool requires `effort` for a new thread. In Auto, the caller picks a level. With Default or a fixed level in settings, pass `"default"` to use that setting. An effort level the user asks for wins. This doesn't change existing threads.

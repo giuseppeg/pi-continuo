@@ -134,6 +134,7 @@ it("warns of a missing sign-in on the settings page and in a chat on the preset,
 								model: constant(opus),
 								use: change("use"),
 								fallback: change("fallback"),
+								applyReset: change("applyReset"),
 							}),
 							{ admit: () => constant(allow({})) },
 						);

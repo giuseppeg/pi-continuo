@@ -41,9 +41,11 @@ import {
 	type Preset,
 	Presets,
 	PresetsKind,
+	SavedReset,
 } from "./contract.ts";
 import { MainPresets, Router } from "./own.ts";
 import { presetsPlugin } from "./plugin.ts";
+import { applyReset, offerOf } from "./resets.ts";
 import {
 	choose,
 	failed,
@@ -65,6 +67,7 @@ const Values = presetsPlugin.thingValue(PresetsKind, "values", { version: 1, sch
 const out: Tools["out"] = new Map();
 const outages: Tools["outages"] = new Map();
 const limits: Tools["limits"] = new Map();
+const offered: Tools["offered"] = new Map();
 
 /** While a chat is open, its subscription's usage page is asked again when the last answer is this old, looked at every minute. */
 const LIMITS_FRESH = 5 * 60_000;
@@ -72,7 +75,7 @@ const LIMITS_LOOK = 60_000;
 
 /** What routing needs, from an object's factory. */
 function toolsOf({ self }: { self: Pick<Self<PiRoamPrincipal>, "registry" | "get"> }): Tools {
-	return { out, outages, limits, provider: thingAs(self, ModelProvider), presets: presetsNow };
+	return { out, outages, limits, offered, provider: thingAs(self, ModelProvider), presets: presetsNow };
 }
 
 /** The one presets thing, held as the server. */
@@ -109,7 +112,7 @@ async function checkModels({ preset }: { preset: Preset }, root: Ctx<PiRoamPrinc
 
 export default defineFacet((host, self) => {
 	serveStore(host);
-	serveRequestTypes(self, [PaidFallback]);
+	serveRequestTypes(self, [PaidFallback, SavedReset]);
 	thingServer(host, PresetsKind, {
 		values: [Values],
 		implement: ({ thing, self }) => {
@@ -183,6 +186,8 @@ export default defineFacet((host, self) => {
 					tools.outages.delete(keyOf(choice));
 					return null;
 				},
+				resetOffer: (args, ctx) =>
+					runtime.value.host.root((root) => offerOf({ ...args, session, tools }, root), ctx),
 				stops: (_args, ctx) => runtime.value.host.root((root) => stopsOf({ session }, root), ctx),
 				home: async (_args, ctx) => {
 					await runtime.value.host.root((root) => home({ session, tools }, root), ctx);
@@ -357,6 +362,21 @@ export default defineFacet((host, self) => {
 							}
 						}
 						await fallback({ session, request, model, entry, tools }, root);
+					}, ctx);
+					return null;
+				},
+				applyReset: async (args, ctx) => {
+					await runtime.value.host.root(async (root) => {
+						await mayConfigure(root);
+						// The reset is the account's, so only who may sign it in again, not everyone who may edit the chat.
+						const answer = await (await root.get(Things, {})).answerOf(
+							{ workspace: session, thing: args.model.provider, callerKey: callerKey(principal) },
+							root,
+						);
+						if (answer?.ticks.includes("manage") !== true) {
+							throw forbidden("continuo: only who manages this Codex sign-in may use its reset");
+						}
+						await applyReset({ ...args, session, tools }, root);
 					}, ctx);
 					return null;
 				},

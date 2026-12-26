@@ -126,6 +126,7 @@ it("shows a preset with the model it runs on, and moves the chat to another", as
 									return null;
 								},
 								fallback: async () => null,
+								applyReset: async () => null,
 							}),
 							{ admit: () => constant(allow({})) },
 						);
