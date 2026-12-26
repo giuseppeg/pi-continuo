@@ -262,6 +262,18 @@ it("lists main and each project with its threads, filters them, and does what it
 	page.behavior.setFacts(last, { touchedAt: epochOf(now - 7), attention: "none" });
 	await waitFor(() => assert.deepEqual(lines(), all));
 
+	// The project worked in last comes first, but none moves while the pointer is over them.
+	const heads = () => lines().filter((line) => /^(api|web):/.test(line));
+	const list = document.querySelector("[data-continuo-group=api]")!.closest("ul")!;
+	fireEvent.pointerOver(list);
+	page.behavior.setFacts(fix, { touchedAt: epochOf(now + 1) });
+	await new Promise((done) => setTimeout(done, 100));
+	assert.deepEqual(heads(), ["api:", "web: idle"]);
+	fireEvent.pointerOut(list);
+	await waitFor(() => assert.deepEqual(heads(), ["web: idle", "api:"]));
+	page.behavior.setFacts(fix, { touchedAt: epochOf(now) });
+	await waitFor(() => assert.deepEqual(lines(), all));
+
 	// Each project's name in its color, nothing else.
 	const rules = document.adoptedStyleSheets.flatMap((sheet) => [...sheet.cssRules].map(({ cssText }) => cssText));
 	const colored = [...document.querySelectorAll("[data-continuo-threads] span")].filter((each) =>

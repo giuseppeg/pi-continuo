@@ -12,6 +12,31 @@ export type Group = {
 /** The order of a place's threads, before the newest first: at work, then what waits for the person, then the rest. */
 const ORDER: readonly Session["status"][] = ["working", "needs", "failed", "done", "idle"];
 
+/**
+ * Projects by their newest message or answer, in the main or a thread. Those with the same time, or none loaded, keep
+ * their order. `held` is an order to keep: a project that isn't in it goes last.
+ */
+export function byRecentWork<T extends { readonly place: WorkspaceId }>({
+	projects,
+	sessions,
+	held = [],
+}: {
+	readonly projects: readonly T[];
+	readonly sessions: readonly Session[];
+	readonly held?: readonly WorkspaceId[] | undefined;
+}): T[] {
+	const newest = new Map<string, number>();
+	for (const { row } of sessions) {
+		newest.set(row.parent, Math.max(newest.get(row.parent) ?? 0, row.touchedAt));
+	}
+	const heldAt = new Map(held.map((place, at) => [place, at]));
+	return projects.toSorted(
+		(a, b) =>
+			(heldAt.get(a.place) ?? held.length) - (heldAt.get(b.place) ?? held.length) ||
+			(newest.get(b.place) ?? 0) - (newest.get(a.place) ?? 0),
+	);
+}
+
 /** Threads by place. The first place also has the threads outside any of the others. */
 export function groupsOf({
 	sessions,

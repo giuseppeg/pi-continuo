@@ -1,5 +1,5 @@
 // Every main and thread to pick from, as in continuo's thread picker: a line per place, main first, then each project,
-// with its threads under it. A place's line is its main: its name opens it, its arrow folds the threads. It draws
+// the one worked in last on top, with its threads under it. A place's line is its main: its name opens it, its arrow folds the threads. It draws
 // wherever it is put, the sidebar or a popup, and only says what was pressed: whoever draws it opens, reads and stops.
 
 import { IconButton, Search } from "@earendil-works/elanor-react";
@@ -27,7 +27,7 @@ import {
 	useState,
 } from "react";
 import type { Session, SessionsHold, Status } from "../core/contract.web.ts";
-import { groupsOf } from "./groups.ts";
+import { byRecentWork, groupsOf } from "./groups.ts";
 import { messages } from "./messages.ts";
 import { Folded } from "./mode.ts";
 import { matcherOf } from "./search.ts";
@@ -119,6 +119,9 @@ export function ThreadList({
 	const box = useRef<HTMLInputElement>(null);
 	const [folded, setFolded] = usePageSlot(Folded);
 	const [whole, setWhole] = useState<readonly WorkspaceId[]>([]);
+	// The projects' order while the pointer is over them, so none moves away from a press.
+	const [held, setHeld] = useState<readonly WorkspaceId[]>();
+	const ordered = byRecentWork({ projects, sessions, held });
 
 	// What shows: the recent chats, or those the words and the filter button leave.
 	const searching = query.trim() !== "";
@@ -280,7 +283,7 @@ export function ThreadList({
 		);
 	}
 
-	const places = pi === undefined ? [] : [{ place: pi, name: t("main") }, ...projects];
+	const places = pi === undefined ? [] : [{ place: pi, name: t("main") }, ...ordered];
 	const groups = groupsOf({ sessions: listed, places, byActivity: !filtered }).flatMap(({ place, name, rows }) => {
 		const main = sessions.find(({ row }) => row.row === mains.get(place));
 		const found = !filtered || (main === undefined ? show === undefined && isFound(name) : listed.includes(main));
@@ -433,7 +436,13 @@ export function ThreadList({
 				))}
 			</div>
 			{pi !== undefined && groups.length === 0 ? <p className={styles.none}>{t("none")}</p> : null}
-			<ul className={`${styles.lines} ${styles.groups}`}>{groups}</ul>
+			<ul
+				className={`${styles.lines} ${styles.groups}`}
+				onPointerEnter={() => setHeld(ordered.map(({ place }) => place))}
+				onPointerLeave={() => setHeld(undefined)}
+			>
+				{groups}
+			</ul>
 		</div>
 	);
 }

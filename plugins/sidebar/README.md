@@ -4,7 +4,7 @@ Your mains and threads in the sidebar, Pi Roam's own sidebar, or none at all.
 
 The list is continuo's thread picker:
 
-- **main** first, with the threads of no project under it, then each project with its threads. A project's name opens its main. Threads show by status: working, needs you, failed, done and not read yet, idle. Those with the same one show newest first. In a search or filter, a thread sits one step in under the one that started it when both match.
+- **main** first, with the threads of no project under it, then each project with its threads, the one with the newest message or answer on top. An agent's count too. The projects don't change places while the pointer is over them. A project's name opens its main. Threads show by status: working, needs you, failed, done and not read yet, idle. Those with the same one show newest first. In a search or filter, a thread sits one step in under the one that started it when both match.
 - **The arrow** folds a line's threads, and it stays that way on this device. Folded, the line shows the most pressing mark of what is in it.
 - **Eight threads** show under a line, and "Show all" at the end shows the rest. What is waiting there shows its mark beside it.
 - **The ⋯ menu** is Pi Roam's own, on every line: a project's on a project, a session's on main and the threads (pin, rename, move, share, settings, archive, delete). The title bar's list has none.
