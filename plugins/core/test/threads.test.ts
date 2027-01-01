@@ -6,6 +6,7 @@ import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
@@ -699,6 +700,16 @@ it("finds what another thread said, within its reach, and follows a rename", asy
 	const find = (words: string) => server((ctx) => search({ session: main, words, dataDir }, ctx));
 	await eventually("indexed", async () => (await find("okapi")).includes("okapi"));
 	assert.equal(await find("quagga"), "Nothing found.");
+
+	// From Pi Roam 1.12 on (format 2), the index keeps each Japanese character apart. What is read is as it was written.
+	const index = new DatabaseSync(join(dataDir, "server", "search.sqlite"), { readOnly: true });
+	const format = index.prepare("PRAGMA user_version").get()?.user_version;
+	index.close();
+	if (format === 2) {
+		await say({ session: b!, text: "成城石井は何時まで? Until 22時." });
+		await eventually("indexed", async () => (await find("成城石井")).includes("成城石井は何時まで? Until 22時."));
+		assert.equal(await find("城成"), "Nothing found.");
+	}
 
 	// Each match names who really sent it, a person only when one did.
 	assert.match(await find("okapi"), /entry \d+, person "[^"]+", [^:]+:\d+: And the okapi/);

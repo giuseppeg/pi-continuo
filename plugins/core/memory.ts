@@ -51,10 +51,25 @@ const UNKNOWN = "sender unknown";
 const READ_ENTRIES = 100;
 const TOOL_MAX = 2000;
 
+/** Chinese, Japanese and Korean characters, as Pi Roam 1.12 tells them. */
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u30fc\uff70]/u;
+const BREAK = "\u001f";
+const GAP = "\ue000gap\ue000";
+const BESIDE_CJK = new RegExp(`(?<=${CJK.source})(?=[\\p{L}\\p{N}])|(?<=[\\p{L}\\p{N}\\p{M}])(?=${CJK.source})`, "gu");
+const BEFORE_GAP = new RegExp(`(?<=${CJK.source})(?=\\p{M}*[^\\p{L}\\p{N}\\p{M}][^\\p{L}\\p{N}]*${CJK.source})`, "gu");
+
+/** A text as format 2 of the index (Pi Roam 1.12) keeps it, each such character a word: its `splitCjk`, not exported. */
+const split = (text: string) => text.replace(BEFORE_GAP, BREAK + GAP).replace(BESIDE_CJK, BREAK);
+
+/** A text of the index as it was written. */
+const unsplit = (text: string) => text.replaceAll(GAP, "").replaceAll(BREAK, "");
+
+const formatOf = (db: DatabaseSync) => Number(db.prepare("PRAGMA user_version").get()?.user_version);
+
 function open({ dataDir }: { dataDir: string }): DatabaseSync {
 	const path = join(dataDir, "server", "search.sqlite");
 	const db = existsSync(path) ? new DatabaseSync(path, { readOnly: true }) : undefined;
-	if (db?.prepare("PRAGMA user_version").get()?.user_version !== 1) {
+	if (db === undefined || ![1, 2].includes(formatOf(db))) {
 		db?.close();
 		throw invalid("args", "continuo: search is unavailable: Pi Roam's index isn't there, or changed its form");
 	}
@@ -185,21 +200,22 @@ export async function search(
 	root: Root,
 ): Promise<string> {
 	const asking = await caller({ session }, root);
-	const terms = (words.replaceAll("\0", " ").match(/\S+/g) ?? []).map((term) => `"${term.replaceAll('"', '""')}"`);
+	const terms = words.replaceAll("\0", " ").match(/\S+/g) ?? [];
 	if (terms.length === 0) {
 		throw invalid("args", "continuo: search for some words");
 	}
-	const match = terms.join(" OR ");
 	const store = await root.get(CoreStore, {});
 	const chats = await store.chatsOf({ owner: asking.from.owner }, root);
 	const tasks = (await Promise.all(chats.map((chat) => store.askedOf({ to: chat.session }, root)))).flat();
 	const db = open({ dataDir });
+	const indexed = formatOf(db) === 1 ? (text: string) => text : split;
+	const match = terms.map((term) => `"${indexed(term).replaceAll('"', '""')}"`).join(" OR ");
 	try {
 		// The tasks are searched the same way, in a table that is gone with this connection.
 		db.exec("CREATE VIRTUAL TABLE temp.tasks USING fts5(text, session UNINDEXED, at UNINDEXED)");
 		const insert = db.prepare("INSERT INTO temp.tasks (text, session, at) VALUES (?, ?, ?)");
 		for (const { text, to, at } of tasks) {
-			insert.run(text, to, at);
+			insert.run(indexed(text), to, at);
 		}
 
 		// The chats it may read first, so matches elsewhere take no place in what it gets.
@@ -258,7 +274,7 @@ export async function search(
 		].map(({ session: chat, messageAt, text, where }) => {
 			const { name, archived } = found.get(chat)!;
 			const day = new Date(messageAt).toISOString().slice(0, 16).replace("T", " ");
-			return `"${name}${archived ? ", archived" : ""}" (chat ${chat}) ${where}, ${day}: ${text.replaceAll(/\s+/g, " ")}`;
+			return `"${name}${archived ? ", archived" : ""}" (chat ${chat}) ${where}, ${day}: ${unsplit(text).replaceAll(/\s+/g, " ")}`;
 		});
 		return lines.join("\n") || "Nothing found.";
 	} finally {
@@ -316,8 +332,9 @@ export async function read(
 			)
 			.all(chat, first, last) as Pick<Row, "entry" | "role" | "text">[];
 		return (
-			rows.map(({ entry, role, text }) => `[${entry}] ${role === "user" ? UNKNOWN : role}: ${text}`).join("\n\n") ||
-			"Nothing there."
+			rows
+				.map(({ entry, role, text }) => `[${entry}] ${role === "user" ? UNKNOWN : role}: ${unsplit(text)}`)
+				.join("\n\n") || "Nothing there."
 		);
 	} finally {
 		db.close();
